@@ -3,11 +3,14 @@ import { ptBR } from "@clerk/localizations";
 import "./globals.css";
 import ErrorTracker from "./providers/ErrorTracker";
 import PwaUpdateBanner from "./components/PwaUpdateBanner";
+import PWABanner from "./components/PWABanner";
+import NativeInit from "./components/NativeInit";
 import Script from "next/script";
 
 export const metadata = {
-  title: "CAA Neuro",
-  description: "Comunicação que transforma vidas.",
+  metadataBase: new URL("https://caaneuro.online"),
+  title: "CAA Neuro — Comunicação, Rotina e Foco para TEA, TDAH e Neurodivergência",
+  description: "Plataforma completa e gratuita para Autismo (TEA), TDAH, AuDHD e Comunicação Alternativa (CAA) para crianças, adolescentes, adultos, famílias e clínicas.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -17,10 +20,11 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#C76B4A",
+  themeColor: "#1B2D5B",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }) {
@@ -44,7 +48,9 @@ export default function RootLayout({ children }) {
         </head>
         <body>
           <ErrorTracker />
+          <NativeInit />
           <PwaUpdateBanner />
+          <PWABanner />
           <ServiceWorkerRegister />
           {children}
         </body>

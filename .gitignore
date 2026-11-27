@@ -7,6 +7,16 @@ private/
 .DS_Store
 *.bak
 *.bak*
+*.tsbuildinfo
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# Capacitor native build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+ios/App/build/
+ios/App/Pods/
+ios/DerivedData/

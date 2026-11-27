@@ -3,6 +3,9 @@ import { decryptPatient, decryptSession } from "../../lib/crypto";
 import { d1Query } from "../../../lib/d1";
 import { getPlanoUsuario, podeUsarIA } from "../../../lib/checkPlano";
 import { getAccessiblePatient } from "../../../lib/patientAccess";
+import { checkRateLimit } from "../../../lib/rateLimit";
+import { consumeQuota } from "../../../lib/quotas";
+import { completeText, pseudonymizeClinicalContext } from "../../../lib/aiGateway";
 
 export const runtime = "nodejs";
 
@@ -10,14 +13,22 @@ export async function GET(request) {
   const { userId } = await auth();
   if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
+  const rl = await checkRateLimit(userId, "insights");
+  if (!rl.allowed) return Response.json({ error: rl.message }, { status: 429 });
+
   const planoInfo = await getPlanoUsuario(userId);
   if (!podeUsarIA(planoInfo)) {
     return Response.json({
       error: "plano_insuficiente",
-      message: "Análise clínica com IA disponível nos planos Pro, Clínica e Instituição.",
+      message: "Análise clínica com IA disponível nos planos pagos.",
       plano_atual: planoInfo.plano,
       upgrade_url: "/planos",
     }, { status: 403 });
+  }
+
+  const quota = await consumeQuota(userId, "ai-insights");
+  if (!quota.allowed) {
+    return Response.json({ error: quota.message, quota_exceeded: true }, { status: 429 });
   }
 
   const patientId = new URL(request.url).searchParams.get("patient_id");
@@ -28,71 +39,65 @@ export async function GET(request) {
     if (!rawPatient) return Response.json({ error: "Paciente não encontrado" }, { status: 404 });
     const patient = decryptPatient(rawPatient);
 
-    const rawSessions = await d1Query(
+    const rawSessions = (await d1Query(
       "SELECT * FROM sessions WHERE patient_id=? ORDER BY created_at DESC LIMIT 20",
       [patientId]
-    ) || [];
+    )) || [];
     const sessions = rawSessions.map(decryptSession);
 
     if (sessions.length === 0) {
       return Response.json({ insight: null, message: "Registre pelo menos uma sessão para gerar análise." });
     }
 
-    const resumo = sessions.map((s, i) =>
-      `Sessão ${i+1} (${(s.created_at||"").split("T")[0]}): ${s.evolucao_observada||"sem registro"} ${s.objetivos_sessao?`| Objetivo: ${s.objetivos_sessao}`:""} ${s.duracao_minutos?`| ${s.duracao_minutos}min`:""} ${s.notas?`| Notas: ${s.notas}`:""}`
-    ).join("\n");
+    const safeCtx = pseudonymizeClinicalContext(patient, sessions);
+    const resumo = safeCtx.sessoes
+      .map(
+        (s) =>
+          `Sessão ${s.ordem} (${s.mesAno}): ${s.evolucao}${s.objetivo ? ` | Objetivo: ${s.objetivo}` : ""}${s.duracao_minutos ? ` | ${s.duracao_minutos}min` : ""}${s.notas ? ` | Notas: ${s.notas}` : ""}`
+      )
+      .join("\n");
 
-    const prompt = `Você é um assistente clínico especializado em CAA (Comunicação Aumentativa e Alternativa).
-Analise os dados completos deste paciente e gere insights clínicos objetivos em português brasileiro.
+    const systemPrompt =
+      "Você é um assistente clínico especializado em neurodesenvolvimento, CAA (Comunicação Aumentativa e Alternativa), TEA e TDAH. Escreva em português brasileiro claro, acolhedor e objetivo, sem inventar dados ausentes.";
 
-PACIENTE:
-- Nome: ${patient.nome}
-- Diagnóstico: ${patient.diagnostico || "não informado"}
-- Data de nascimento: ${patient.data_nascimento || "não informada"}
-- Responsável: ${patient.responsavel || "não informado"}
-- Escola: ${patient.escola || "não informada"}
-- Medicamentos: ${patient.medicamentos || "nenhum"}
-- Objetivos terapêuticos: ${patient.objetivos_terapeuticos || "não informado"}
-- Observações: ${patient.observacoes || "nenhuma"}
+    const userPrompt = `Analise este histórico clínico pseudonimizado (LGPD) e gere um parecer prático:
 
-HISTÓRICO DE SESSÕES (${sessions.length} sessões):
+PERFIL ANONIMIZADO:
+- Código: ${safeCtx.codigoPaciente}
+- Faixa etária: ${safeCtx.faixaEtaria}
+- Diagnóstico: ${safeCtx.diagnostico}
+- Medicamentos: ${safeCtx.medicamentos}
+- Objetivos terapêuticos: ${safeCtx.objetivos}
+- Observações: ${safeCtx.observacoes}
+
+HISTÓRICO (${safeCtx.sessoes.length} sessões):
 ${resumo}
 
-Gere uma análise clínica completa com:
+Estruture a resposta em 6 blocos objetivos:
 1. Progresso geral observado
-2. Pontos fortes do paciente
-3. Áreas que precisam de atenção
-4. Sugestões práticas para próximas sessões
+2. Pontos fortes identificados
+3. Pontos de atenção
+4. Sugestões práticas para próximas sessões e rotina em casa
 5. Tendência de evolução (crescente, estável ou requer atenção)
-6. Recomendação de próximos passos
+6. Próximos passos recomendados`;
 
-Seja objetivo, clínico e baseado nos dados fornecidos. Use linguagem profissional adequada para fonoaudiólogos e terapeutas.`;
+    const fallbackText = `Resumo automático local (${safeCtx.sessoes.length} sessões registradas para ${safeCtx.codigoPaciente}, faixa etária: ${safeCtx.faixaEtaria}).\n\n1. Progresso geral: Foram registradas ${safeCtx.sessoes.length} sessões com acompanhamento contínuo.\n2. Pontos fortes: Continuidade dos registros terapêuticos e definição de objetivos (${safeCtx.objetivos}).\n3. Pontos de atenção: Configure OPENAI_BASE_URL/OPENAI_API_KEY (Llama 3.3) no ambiente para análise aprofundada por IA.\n4. Próximos passos: Manter registro de cards usados, rotina visual e evolução por sessão.`;
 
-    const response = await fetch("https://open.bigmodel.cn/api/paas/v4/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.GLM_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "glm-4-flash",
-        messages: [{ role: "user", content: prompt }],
-        max_tokens: 1500,
-        temperature: 0.3,
-      }),
-    });
-
-    const data = await response.json();
-    if (!response.ok) return Response.json({ error: data.error?.message || "Erro na IA" }, { status: 500 });
-
-    const insight = data.choices?.[0]?.message?.content || "Não foi possível gerar análise.";
+    const result = await completeText({ systemPrompt, userPrompt, maxTokens: 1500, fallbackText });
 
     await d1Query(
       "INSERT INTO audit_logs (user_id, acao, recurso, detalhes, created_at) VALUES (?, 'IA_INSIGHT', 'patients', ?, datetime('now'))",
-      [userId, JSON.stringify({ patient_id: patientId, plano: planoInfo.plano })]
+      [userId, JSON.stringify({ patient_id: patientId, provider: result.provider, model: result.model, lgpd_pseudonymized: true })]
     ).catch(() => {});
 
-    return Response.json({ insight, sessions_analyzed: sessions.length, plano: planoInfo.plano });
+    return Response.json({
+      insight: result.text,
+      sessions_analyzed: sessions.length,
+      plano: planoInfo.effective_plano || planoInfo.plano,
+      provider: result.provider,
+      model: result.model,
+      lgpd_pseudonymized: true,
+    });
   } catch (e) {
     return Response.json({ error: e.message }, { status: 500 });
   }

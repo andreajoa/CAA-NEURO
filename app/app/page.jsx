@@ -1,12 +1,63 @@
 "use client";
 import AppShell from "../components/AppShell";
 
-import { useEffect, useRef, useState, Suspense } from "react";
+import { useEffect, useRef, useState } from "react";
 import DwellButton from "../components/DwellButton";
-import { useAccessibility, AccessibilityPanel, DIAGNOSTICO_PROFILES } from "../components/AccessibilityEngine";
-import Onboarding from "../components/Onboarding";
-import { UserButton } from "@clerk/nextjs";
-import PWABanner from "../components/PWABanner";
+import { useAccessibility, AccessibilityPanel, DIAGNOSTICO_PROFILES, getFitzgeraldStyle } from "../components/AccessibilityEngine";
+import {
+  saveBoardCache,
+  loadBoardCache,
+  loadTtsAudio,
+  saveTtsAudio,
+  saveCardVoice,
+  loadCardVoice,
+  deleteCardVoice,
+} from "../../lib/offlineStore";
+
+const QUICK_FIRE_BY_PROFILE = {
+  infantil: [
+    "Oi!",
+    "Quero água",
+    "Quero ir ao banheiro",
+    "Preciso de ajuda",
+    "Estou com dor",
+    "Quero brincar",
+    "Não quero",
+    "Espera um pouco",
+    "Acabou",
+    "Obrigado!",
+  ],
+  escolar: [
+    "Preciso de ajuda, professora",
+    "Posso ir ao banheiro?",
+    "Pode repetir, por favor?",
+    "Preciso de mais tempo",
+    "Terminei a atividade",
+    "Estou cansado",
+    "Quero beber água",
+    "Não entendi",
+  ],
+  adulto: [
+    "Oi, tudo bem?",
+    "Preciso de um momento",
+    "Fale mais devagar, por favor",
+    "Estou com sobrecarga sensorial",
+    "Não consigo falar agora",
+    "Preciso de ajuda",
+    "Estou com dor",
+    "Obrigado pela paciência",
+  ],
+  idoso: [
+    "Bom dia!",
+    "Preciso de ajuda agora",
+    "Quero água",
+    "Estou com dor",
+    "Preciso do meu remédio",
+    "Chame minha família",
+    "Fale mais devagar",
+    "Quero descansar",
+  ],
+};
 
 const img = (name) => `/cards/level-1/${name}.webp?v=20260521-optimized`;
 
@@ -109,6 +160,33 @@ export default function Home() {
   const [generating, setGenerating] = useState(false);
   const [generatePrompt, setGeneratePrompt] = useState("");
   const [generateError, setGenerateError] = useState("");
+  const [isOffline, setIsOffline] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [hasCustomVoice, setHasCustomVoice] = useState(false);
+  const [showColorLegend, setShowColorLegend] = useState(false);
+  const mediaRecorderRef = useRef(null);
+  const voiceChunksRef = useRef([]);
+
+  const quickFirePhrases = QUICK_FIRE_BY_PROFILE[profile] || QUICK_FIRE_BY_PROFILE.infantil;
+
+  useEffect(() => {
+    const syncOnline = () => setIsOffline(!navigator.onLine);
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!editing?.id) {
+      setHasCustomVoice(false);
+      return;
+    }
+    loadCardVoice(`${profile}-${level}:${editing.id}`).then((v) => setHasCustomVoice(Boolean(v)));
+  }, [editing?.id, profile, level]);
 
   const fileRef = useRef(null);
 
@@ -352,32 +430,45 @@ export default function Home() {
           ]
         };
         const forcedKey = `${activeProfile}_${activeLevel}`;
-        if (forcedDefaults[forcedKey]) {
-          // Tenta pegar imagens salvas pelo admin em admin_defaults
+        const boardCacheKey = `${activeProfile}-${activeLevel}`;
+
+        // 1º: respeita SEMPRE a prancha salva do usuário ou importada da Pranchoteca
+        if (res.ok && data.source === "user" && data.cards?.length) {
+          base = data.cards.map((c) => ({
+            id: c.id,
+            label: c.label,
+            image: c.image_url || c.image || "",
+            image_url: c.image_url || c.image || "",
+            cat: c.cat || c.category || "core",
+          }));
+        } else if (forcedDefaults[forcedKey]) {
+          // 2º: sem customização pessoal, combina defaults estruturais com imagens salvas pelo admin
           let savedForMerge = [];
           try {
             const ar2 = await fetch(`/api/admin/default-board?profile=${activeProfile}&level=${activeLevel}`);
             const ad2 = await ar2.json();
             if (ar2.ok && ad2.cards?.length) savedForMerge = ad2.cards;
           } catch {}
-          // Fallback: tabela cards do usuário
           if (!savedForMerge.length && res.ok && data.cards?.length) {
-            savedForMerge = data.cards.map(c => ({ id: c.id, label: c.label, image: c.image_url || c.image || "" }));
+            savedForMerge = data.cards.map((c) => ({ id: c.id, label: c.label, image: c.image_url || c.image || "" }));
           }
-          base = forcedDefaults[forcedKey].map(def => {
-            const match = savedForMerge.find(s => s.id === def.id) || savedForMerge.find(s => s.label?.toLowerCase() === def.label?.toLowerCase());
+          base = forcedDefaults[forcedKey].map((def) => {
+            const match =
+              savedForMerge.find((s) => s.id === def.id) ||
+              savedForMerge.find((s) => s.label?.toLowerCase() === def.label?.toLowerCase());
             const matchImage = match?.image_url || match?.image || "";
             return matchImage ? { ...def, image: matchImage } : def;
           });
         } else if (res.ok && data.cards?.length) {
-          base = data.cards.map(c => ({ id: c.id, label: c.label, image: c.image_url || c.image || "", cat: c.category }));
+          base = data.cards.map((c) => ({ id: c.id, label: c.label, image: c.image_url || c.image || "", cat: c.cat || c.category || "core" }));
         } else {
-          // Tenta board padrão do admin para este perfil+nível
           try {
             const ar = await fetch(`/api/admin/default-board?profile=${activeProfile}&level=${activeLevel}`);
             const ad = await ar.json();
-            base = (ar.ok && ad.cards?.length) ? ad.cards : [];
-          } catch { base = []; }
+            base = ar.ok && ad.cards?.length ? ad.cards : [];
+          } catch {
+            base = [];
+          }
         }
 
         // Fallback local para níveis sem admin_defaults
@@ -452,43 +543,17 @@ export default function Home() {
           if (localDefaults[localKey]) base = localDefaults[localKey];
         }
 
-        // Para cards sem imagem, usa imagem local se existir
+        // Apenas os 25 arquivos .webp que existem de fato em /public/cards/level-1/
         const LOCAL_IDS = [
-"sim","nao","me-da","nao-quero",
-"mais","acabou","ajuda","esperar",
-"agua","comer","banheiro",
-"dor","dormir","remedio",
-"tomar-banho","feliz","triste",
-"bravo","medo","cansado",
-"brincar","parar","sair",
-"passear","escola",
-"casa","lanche",
-"professora",
-"colega",
-"repetir",
-"escrever",
-"pintar",
-"ler",
-"copiar",
-"recortar",
-"colar",
-"entrada",
-"recreio",
-"brincadeiras",
-"saida"
-];
-
-const OLD_LOCAL_IDS=[
-"sim","nao","me-da","nao-quero",
-"mais","acabou","ajuda","esperar",
-"agua","comer","banheiro",
-"dor","dormir","remedio",
-"tomar-banho","feliz","triste",
-"bravo","medo","cansado",
-"brincar","parar","sair",
-"passear","escola",
-"casa","lanche"
-];
+          "sim","nao","me-da","nao-quero",
+          "mais","acabou","ajuda","esperar",
+          "agua","comer","banheiro",
+          "dor","dormir","remedio",
+          "tomar-banho","feliz","triste",
+          "bravo","medo","cansado",
+          "brincar","parar","sair",
+          "passear","escola"
+        ];
         
 const IMAGE_ALIASES={
 "cansado-a":"cansado",
@@ -554,9 +619,13 @@ for(const c of enriched){
 // ===== END AUTO IMAGE FIX =====
 
 setCards(enriched);
+saveBoardCache(boardCacheKey, enriched);
 
-
-      } catch { setCards([]); }
+      } catch {
+        const cached = await loadBoardCache(`${profile}-${level}`);
+        if (cached?.length) setCards(cached);
+        else setCards([]);
+      }
     }
     loadCards();
     setEditing(null); setPhrase([]); setCategory("all");
@@ -564,28 +633,28 @@ setCards(enriched);
 
   async function persist(next) {
     setCards(next);
+    saveBoardCache(`${profile}-${level}`, next);
     try {
-      // Verificar se é admin ANTES de salvar
-      const isAdminUser = await fetch("/api/plano").then(r=>r.json()).then(d=>d.plano==="admin").catch(()=>false);
-      
+      const isAdminUser = await fetch("/api/plano").then(r=>r.json()).then(d=>d.is_admin === true || d.plano==="admin").catch(()=>false);
+
       if (isAdminUser) {
-        // ADMIN: salva APENAS em admin_defaults (padrão global)
         const response = await fetch("/api/admin/default-board", {
-          method:"POST", 
-          headers:{"Content-Type":"application/json"}, 
-          body: JSON.stringify({ cards: next, profile, level }) 
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ cards: next, profile, level })
         });
         if (!response.ok) throw new Error("Falha ao salvar prancha padrão");
       } else {
-        // USUÁRIO: salva APENAS em cards (tabela pessoal)
         const response = await fetch("/api/cards", {
-          method:"POST", 
-          headers:{"Content-Type":"application/json"}, 
-          body: JSON.stringify({ profile, level, cards: next }) 
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ profile, level, cards: next })
         });
         if (!response.ok) throw new Error("Falha ao salvar prancha");
       }
-    } catch { alert("Não foi possível salvar os cards."); }
+    } catch {
+      if (navigator.onLine) alert("Salvo localmente no aparelho; sincronização na nuvem falhou.");
+    }
   }
 
   const [ttsLang, setTtsLang] = useState("pt-BR");
@@ -595,7 +664,7 @@ setCards(enriched);
   const [diagnostico, setDiagnostico] = useState("padrao");
   const [showAccessibility, setShowAccessibility] = useState(false);
   const { config: a11yConfig, overrides: a11yOverrides, setOverrides: setA11yOverrides,
-          applyIntelliTouch, contrastFilter, fontScale, positionLocked } = useAccessibility(diagnostico);
+          applyAdaptiveTouch, contrastFilter, fontScale, positionLocked } = useAccessibility(diagnostico);
   const effectiveDwellMs = dwellMs || a11yConfig.dwellMs || 0;
   const [darkMode, setDarkMode] = useState(false);
   const [mobileTab, setMobileTab] = useState("prancha");
@@ -651,38 +720,134 @@ setCards(enriched);
     setSharing(false);
   }
 
-  async function speak(text) {
+  function speakBrowserFallback(text) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find((item) => item.lang === ttsLang) || voices.find((item) => item.lang.startsWith(ttsLang.split("-")[0]));
+    if (v) u.voice = v;
+    u.lang = ttsLang;
+    u.rate = ttsRate;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
+  async function speak(text, cardId = null) {
+    if (!text?.trim()) return;
+
+    // 1º: voz própria gravada pelos pais/terapeuta (100% offline, instantânea)
+    if (cardId && ttsLang === "pt-BR") {
+      const customVoice = await loadCardVoice(`${profile}-${level}:${cardId}`);
+      if (customVoice) {
+        new Audio(customVoice).play().catch(() => speakBrowserFallback(text));
+        return;
+      }
+    }
+
+    // 2º: cache local de TTS no IndexedDB (instantâneo + zero custo de API)
+    const cacheKey = `${ttsLang}:${ttsGender}:${ttsRate}:${text.trim().toLowerCase()}`;
+    const cachedAudio = await loadTtsAudio(cacheKey);
+    if (cachedAudio) {
+      new Audio(`data:audio/mp3;base64,${cachedAudio}`).play().catch(() => speakBrowserFallback(text));
+      return;
+    }
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      speakBrowserFallback(text);
+      return;
+    }
+
     try {
-      const res = await fetch("/api/tts", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ text, lang: ttsLang, gender: ttsGender, profile, rate: ttsRate }) });
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, lang: ttsLang, gender: ttsGender, profile, rate: ttsRate }),
+      });
       const data = await res.json();
-      if (data.audio) { const a = new Audio(`data:audio/mp3;base64,${data.audio}`); a.play(); return; }
-      // fallback: traduz no cliente antes de falar
-      const spoken = data.translatedText || text;
-      const u = new SpeechSynthesisUtterance(spoken);
-      const voices = speechSynthesis.getVoices();
-      const v = voices.find(v => v.lang === ttsLang) || voices.find(v => v.lang.startsWith(ttsLang.split("-")[0]));
-      if (v) u.voice = v;
-      u.lang = ttsLang; u.rate = ttsRate; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      if (data.audio) {
+        saveTtsAudio(cacheKey, data.audio);
+        const a = new Audio(`data:audio/mp3;base64,${data.audio}`);
+        a.play().catch(() => speakBrowserFallback(data.translatedText || text));
+        return;
+      }
+      speakBrowserFallback(data.translatedText || text);
     } catch {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = ttsLang; u.rate = ttsRate; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      speakBrowserFallback(text);
     }
   }
 
+  async function startRecordingVoice() {
+    if (!editing?.id || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      alert("Microfone não disponível neste navegador.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      voiceChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) voiceChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(voiceChunksRef.current, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          if (typeof reader.result === "string") {
+            await saveCardVoice(`${profile}-${level}:${editing.id}`, reader.result);
+            setHasCustomVoice(true);
+            new Audio(reader.result).play().catch(() => {});
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingVoice(true);
+    } catch {
+      alert("Permita o acesso ao microfone para gravar sua voz neste card.");
+    }
+  }
 
-  const selectCard = applyIntelliTouch(function selectCard(card) {
-    if (editMode) return;
-    setPhrase(p => {
+  function stopRecordingVoice() {
+    if (mediaRecorderRef.current && recordingVoice) {
+      mediaRecorderRef.current.stop();
+      setRecordingVoice(false);
+    }
+  }
+
+  async function removeRecordedVoice() {
+    if (!editing?.id) return;
+    await deleteCardVoice(`${profile}-${level}:${editing.id}`);
+    setHasCustomVoice(false);
+  }
+
+  function deleteEditingCard() {
+    if (!editing) return;
+    if (!window.confirm(`Excluir o card "${editing.label}" desta prancha?`)) return;
+    const next = cards.filter((c) => c.id !== editing.id);
+    persist(next);
+    setEditing(null);
+  }
+
+  const selectCard = applyAdaptiveTouch(function selectCard(card) {
+    if (editMode) {
+      setEditing(card);
+      return;
+    }
+    setPhrase((p) => {
       const next = [...p, card.label];
-      const last = next.slice(-3).join(",");
-      const pid = activePatientId ? `&patient_id=${activePatientId}` : "";
-      fetch(`/api/suggest-cards?last=${encodeURIComponent(last)}${pid}`)
-        .then(r => r.json())
-        .then(d => setNextSuggestions(d.next_suggestions || []))
-        .catch(() => {});
+      if (navigator.onLine) {
+        const last = next.slice(-3).join(",");
+        const pid = activePatientId ? `&patient_id=${activePatientId}` : "";
+        fetch(`/api/suggest-cards?last=${encodeURIComponent(last)}${pid}`)
+          .then((r) => r.json())
+          .then((d) => setNextSuggestions(d.next_suggestions || []))
+          .catch(() => {});
+      }
       return next;
     });
-    speak(card.label);
+    speak(card.label, card.id);
   });
   function saveEditing() { persist(cards.map(c => c.id === editing.id ? editing : c)); setEditing(null); }
 
@@ -902,7 +1067,11 @@ setCards(enriched);
     <main className={`caa-page ${editMode ? "caa-editing" : ""}`}>
 
 
-      <PWABanner />
+      {isOffline && (
+        <div style={{ background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: "12px", padding: "10px 14px", marginBottom: "12px", fontSize: "13px", color: "#92400e", fontWeight: "700" }}>
+          ✈️ Modo Offline ativo — sua prancha, fotos salvas e voz funcionam normalmente sem internet.
+        </div>
+      )}
 
       {fromPranchoteca && (
         <div style={{background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:"12px",padding:"12px 16px",marginBottom:"12px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px",flexWrap:"wrap"}}>
@@ -912,24 +1081,40 @@ setCards(enriched);
       )}
       <header className="caa-header">
         <div>
-          <div className="caa-kicker">CAA Neuro</div>
+          <div className="caa-kicker">CAA Neuro · Prancha de Comunicação</div>
           <div className="appTopBar">
-            <div className="appTopBar">
-              <h1>Prancha de Comunicação Acessível</h1>
-              <div className="appLogout" style={{display:"flex",alignItems:"center",gap:"10px"}}>
-                <a href="/profissional" style={{fontSize:"12px",color:"#6b7280",textDecoration:"none",border:"1px solid #e5e7eb",padding:"6px 12px",borderRadius:"8px",background:"white",whiteSpace:"nowrap"}}>Painel →</a>
-                <UserButton appearance={{elements:{avatarBox:{width:"44px",height:"44px"}}}} afterSignOutUrl="/" />
-              </div>
-            </div>
+            <h1>Prancha de Comunicação Acessível</h1>
           </div>
-          <p>Perfil → nível linguístico → categorias → cards editáveis.</p>
+          <p>Toque nos cartões para formar frases em voz alta. Escolha a faixa etária acima e personalize como quiser.</p>
         </div>
         <div className="caa-top-actions">
-          <button onClick={()=>setEditMode(!editMode)}>{editMode?"Sair da edição":"Editar prancha"}</button>
+          <button onClick={()=>setEditMode(!editMode)}>{editMode?"✓ Sair da edição":"✏️ Editar prancha"}</button>
+          <button onClick={()=>setShowColorLegend(v=>!v)}>🎨 Cores</button>
           <button onClick={resetBoard}>Resetar</button>
+          <a href="/paciente" style={{fontSize:"13px",color:"white",background:"#1B2D5B",textDecoration:"none",padding:"7px 14px",borderRadius:"8px",fontWeight:"700",whiteSpace:"nowrap"}}>🔒 Modo Paciente</a>
           <a href="/pranchoteca" style={{fontSize:"13px",color:"#C76B4A",textDecoration:"none",border:"1px solid #C76B4A",padding:"7px 14px",borderRadius:"8px",fontWeight:"700",whiteSpace:"nowrap"}}>📋 Pranchoteca</a>
         </div>
       </header>
+
+      {showColorLegend && (
+        <div style={{ background: "white", border: "1px solid #e5e7eb", borderRadius: "14px", padding: "12px 16px", marginBottom: "14px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", fontSize: "12px" }}>
+          <strong style={{ color: "#1B2D5B", marginRight: "4px" }}>Código de cores (Fitzgerald Key):</strong>
+          {[
+            ["Essenciais", "#eab308"],
+            ["Ações", "#16a34a"],
+            ["Necessidades / Lugares", "#f97316"],
+            ["Emoções", "#2563eb"],
+            ["Social / Pessoas", "#ec4899"],
+            ["Saúde / Emergência", "#dc2626"],
+            ["Rotina", "#7c3aed"],
+          ].map(([name, color]) => (
+            <span key={name} style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#f9fafb", border: `1.5px solid ${color}`, borderRadius: "999px", padding: "3px 10px", fontWeight: "700", color: "#374151" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: color }} />
+              {name}
+            </span>
+          ))}
+        </div>
+      )}
 
       {isMobile ? (
         <section className="caa-mobile-filters">
@@ -1061,7 +1246,7 @@ setCards(enriched);
                     🖨️ Imprimir
                   </button>
                   <button className="dark" onClick={addCard}>+ Novo card</button>
-                  <button onClick={()=>window.location.href="/biblioteca"} style={{background:"#1B2D5B",color:"white",border:"none",padding:"8px 16px",borderRadius:"8px",cursor:"pointer",fontWeight:"700",fontSize:"13px"}}>📚 Biblioteca</button>
+                  <button onClick={()=>window.location.href="/pranchoteca"} style={{background:"#1B2D5B",color:"white",border:"none",padding:"8px 16px",borderRadius:"8px",cursor:"pointer",fontWeight:"700",fontSize:"13px"}}>📋 Pranchoteca</button>
                   <button onClick={shareBoard} disabled={sharing} style={{background:"#B05E50",color:"white",border:"none",padding:"8px 16px",borderRadius:"8px",cursor:"pointer",fontWeight:"600",fontSize:"13px"}}>
                     {sharing ? "..." : "🔗 Compartilhar"}
                   </button>
@@ -1097,8 +1282,10 @@ setCards(enriched);
           )}
 
           <section className="caa-board">
-            {shownCards.map(card=>(
-              <article key={card.id} className={`caa-card cat-${card.cat} ${editing?.id===card.id?"active":""}`}>
+            {shownCards.map(card => {
+              const fz = getFitzgeraldStyle(card.cat);
+              return (
+              <article key={card.id} className={`caa-card cat-${card.cat} ${editing?.id===card.id?"active":""}`} style={{ borderTop: `5px solid ${fz.border}`, background: fz.bg }}>
                 <div className="caa-card-inner">
                   <DwellButton className="caa-card-button" onActivate={()=>selectCard(card)} dwellMs={effectiveDwellMs} ariaLabel={card.label}>
                     <div className={`caa-image-frame${card.image ? "" : " caa-no-image"}`} style={{filter:card.image?contrastFilter:"none"}}>
@@ -1116,7 +1303,8 @@ setCards(enriched);
                   )}
                 </div>
               </article>
-            ))}
+              );
+            })}
           </section>
         </div>
 
@@ -1129,7 +1317,7 @@ setCards(enriched);
               </div>
               <label>Nome do card</label>
               <input value={editing.label} onChange={e=>setEditing({...editing,label:e.target.value})} />
-              <label>Categoria</label>
+              <label>Categoria (cor Fitzgerald Key)</label>
               <select value={editing.cat} onChange={e=>setEditing({...editing,cat:e.target.value})}>
                 {categories.map(cat=><option key={cat.id} value={cat.id}>{cat.label}</option>)}
               </select>
@@ -1137,13 +1325,34 @@ setCards(enriched);
               <button onClick={()=>{
                 setPickerTab("buscar");
                 openImagePicker();
-              }}>🔍 Trocar imagem</button>
+              }}>🔍 Trocar / Gerar imagem</button>
+              <div style={{background:"#FFF5F2",border:"1px solid #E8B4A8",borderRadius:"10px",padding:"10px",margin:"4px 0"}}>
+                <div style={{fontSize:"12px",fontWeight:"700",color:"#1B2D5B",marginBottom:"6px"}}>
+                  🎙️ Voz própria da família ou terapeuta
+                </div>
+                {!recordingVoice ? (
+                  <button type="button" onClick={startRecordingVoice} style={{width:"100%",background:"#1B2D5B",color:"white"}}>
+                    {hasCustomVoice ? "🎙️ Regravar voz" : "🎙️ Gravar minha voz"}
+                  </button>
+                ) : (
+                  <button type="button" onClick={stopRecordingVoice} style={{width:"100%",background:"#dc2626",color:"white"}}>
+                    ⏹ Parar e salvar gravação
+                  </button>
+                )}
+                {hasCustomVoice && (
+                  <div style={{display:"flex",gap:"6px",marginTop:"6px"}}>
+                    <button type="button" onClick={()=>speak(editing.label, editing.id)} style={{flex:1,fontSize:"12px"}}>▶ Ouvir</button>
+                    <button type="button" onClick={removeRecordedVoice} style={{flex:1,fontSize:"12px",color:"#dc2626"}}>Remover</button>
+                  </div>
+                )}
+              </div>
               <button onClick={()=>downloadImage(editing)}>Baixar imagem</button>
               <button className="green" onClick={saveEditing}>Salvar alterações</button>
+              <button type="button" onClick={deleteEditingCard} style={{background:"#fef2f2",color:"#dc2626",border:"1px solid #fecaca"}}>🗑️ Excluir card</button>
               <button onClick={()=>setEditing(null)}>Cancelar</button>
             </>
           ) : (
-            <p>Selecione um card para editar nome, categoria e imagem.</p>
+            <p>Clique em <strong>Editar prancha</strong> e selecione um card para alterar nome, cor, imagem ou gravar a própria voz.</p>
           )}
         </aside>
 
@@ -1300,11 +1509,11 @@ setCards(enriched);
                   </p>
                 </div>
 
-                {/* OFFER — cores verdes do app */}
+                {/* OFFER */}
                 <div style={{background:"linear-gradient(135deg,#1B2D5B,#C76B4A)",borderRadius:"14px",padding:"20px",marginBottom:"16px"}}>
-                  <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"12px"}}>
-                    <span style={{background:"rgba(255,255,255,0.2)",borderRadius:"20px",padding:"3px 12px",fontSize:"11px",fontWeight:"700",color:"white"}}>PLANO PRO</span>
-                    <span style={{fontSize:"12px",color:"rgba(255,255,255,0.7)"}}>R$ 35/mês · cancele quando quiser</span>
+                  <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"12px",flexWrap:"wrap"}}>
+                    <span style={{background:"rgba(255,255,255,0.2)",borderRadius:"20px",padding:"3px 12px",fontSize:"11px",fontWeight:"700",color:"white"}}>✨ GRÁTIS NA VALIDAÇÃO</span>
+                    <span style={{fontSize:"12px",color:"rgba(255,255,255,0.85)"}}>Até 10 pictogramas exclusivos por mês</span>
                   </div>
                   <label style={{fontSize:"13px",fontWeight:"700",color:"white",display:"block",marginBottom:"8px"}}>
                     Descreva o pictograma que você precisa:
@@ -1319,11 +1528,6 @@ setCards(enriched);
                   {generateError && (
                     <div style={{background:"rgba(0,0,0,0.3)",borderRadius:"8px",padding:"10px",marginBottom:"12px",fontSize:"12px",color:"#fca5a5",lineHeight:"1.5"}}>
                       {generateError}
-                      {generateError.includes("Pro") && (
-                        <a href="/planos" style={{display:"block",marginTop:"6px",color:"#E8B4A8",fontWeight:"700",fontSize:"13px"}}>
-                          → Assinar Pro por R$ 35/mês e desbloquear agora
-                        </a>
-                      )}
                     </div>
                   )}
                   <button
@@ -1331,37 +1535,17 @@ setCards(enriched);
                     disabled={generating||!generatePrompt.trim()}
                     style={{width:"100%",padding:"14px",background:generating?"rgba(255,255,255,0.3)":"white",color:generating?"white":"#1B2D5B",border:"none",borderRadius:"10px",fontWeight:"900",cursor:generating?"wait":"pointer",fontSize:"15px",transition:"all 0.2s",boxShadow:"0 4px 20px rgba(0,0,0,0.3)"}}
                   >
-                    {generating?"⏳ Gerando sua imagem...":"✨ Gerar pictograma exclusivo"}
+                    {generating?"⏳ Gerando e salvando no seu banco...":"✨ Gerar pictograma exclusivo"}
                   </button>
-                  <p style={{fontSize:"11px",color:"rgba(255,255,255,0.6)",marginTop:"8px",textAlign:"center"}}>
-                    Powered by fal.ai · Gerado em 3–8 segundos · Imagem exclusiva sua
+                  <p style={{fontSize:"11px",color:"rgba(255,255,255,0.75)",marginTop:"8px",textAlign:"center"}}>
+                    Salvo permanentemente na sua biblioteca · Gerado em poucos segundos
                   </p>
-                </div>
-
-                {/* Comparação plano */}
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>
-                  <div style={{background:"#f9fafb",borderRadius:"10px",padding:"12px",textAlign:"center"}}>
-                    <div style={{fontSize:"20px",marginBottom:"4px"}}>🆓</div>
-                    <div style={{fontSize:"12px",fontWeight:"700",color:"#374151",marginBottom:"4px"}}>Plano Gratuito</div>
-                    <div style={{fontSize:"11px",color:"#6b7280",lineHeight:"1.5"}}>45.000+ pictogramas ARASAAC. Busque na aba ao lado.</div>
-                  </div>
-                  <div style={{background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:"10px",padding:"12px",textAlign:"center"}}>
-                    <div style={{fontSize:"20px",marginBottom:"4px"}}>⭐</div>
-                    <div style={{fontSize:"12px",fontWeight:"700",color:"#C76B4A",marginBottom:"4px"}}>Plano Pro</div>
-                    <div style={{fontSize:"11px",color:"#6b7280",lineHeight:"1.5"}}>Crie qualquer pictograma com IA. Exclusivo, personalizado, seu.</div>
-                  </div>
-                </div>
-                <div style={{textAlign:"center",marginTop:"12px"}}>
-                  <a href="/planos" style={{fontSize:"13px",color:"#C76B4A",fontWeight:"700",textDecoration:"none"}}>
-                    Ver planos e assinar Pro →
-                  </a>
                 </div>
               </div>
             )}
           </div>
         </div>
       )}
-    <Onboarding />
       {showAccessibility && (
         <AccessibilityPanel
           diagnostico={diagnostico}
@@ -1372,14 +1556,6 @@ setCards(enriched);
           onClose={()=>setShowAccessibility(false)}
         />
       )}
-      <nav className="caa-mobile-bottomnav">
-        <button className={mobileTab==="prancha"?"active":""} onClick={()=>setMobileTab("prancha")}>🏠<span>Prancha</span></button>
-        <button className={mobileTab==="pacientes"?"active":""} onClick={()=>window.location.href="/pacientes"}>👥<span>Pacientes</span></button>
-        <button className={mobileTab==="agenda"?"active":""} onClick={()=>window.location.href="/agenda"}>📅<span>Agenda</span></button>
-        <button className={mobileTab==="biblioteca"?"active":""} onClick={()=>window.location.href="/biblioteca"}>📚<span>Biblioteca</span></button>
-        <button className={mobileTab==="ajuda"?"active":""} onClick={()=>window.location.href="/suporte"}>❓<span>Ajuda</span></button>
-      </nav>
-
     </main>
     </AppShell>
   );

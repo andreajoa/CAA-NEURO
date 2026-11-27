@@ -5,8 +5,8 @@ export default function PublicFooter() {
     <footer className="publicFooter">
       <div>
         <h3>CAA Neuro</h3>
-        <p>Plataforma de Comunicação Aumentativa e Alternativa para profissionais da saúde e educação.</p>
-        <p>Responsável técnica:<br/><strong>Margareth Almeida</strong><br/>Fonoaudióloga · CRFa</p>
+        <p>Plataforma completa para Autismo (TEA), TDAH, AuDHD e Comunicação Aumentativa e Alternativa (CAA) — para famílias, pessoas neurodivergentes e profissionais.</p>
+        <p>Responsável técnica:<br/><strong>Margareth Almeida</strong><br/>Neuropsicopedagoga</p>
       </div>
 
       <div>

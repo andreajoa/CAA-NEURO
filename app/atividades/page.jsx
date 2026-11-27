@@ -48,8 +48,11 @@ function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
 
 export default function Atividades() {
   const [cards, setCards] = useState([]);
+  const [patients, setPatients] = useState([]);
+  const [selectedPatient, setSelectedPatient] = useState("");
   const [mode, setMode] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [savedNotice, setSavedNotice] = useState("");
   const router = useRouter();
 
   const FALLBACK = [
@@ -161,57 +164,118 @@ export default function Atividades() {
       .catch(() => { setCards(FALLBACK); setLoading(false); });
   }, []);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search).get("patient");
+      if (sp) setSelectedPatient(sp);
+    }
+    fetch("/api/patients")
+      .then((r) => (r.ok ? r.json() : { patients: [] }))
+      .then((d) => setPatients(d.patients || []))
+      .catch(() => {});
+  }, []);
+
+  const recordResult = useCallback(
+    async (gameMode, score, total) => {
+      try {
+        await fetch("/api/activity-results", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            game_mode: gameMode,
+            score,
+            total,
+            patient_id: selectedPatient ? Number(selectedPatient) : null,
+          }),
+        });
+        setSavedNotice("✅ Resultado salvo no histórico!");
+        setTimeout(() => setSavedNotice(""), 3000);
+      } catch {}
+    },
+    [selectedPatient]
+  );
+
   if (loading) return (
-    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui"}}>
-      <p style={{color:"#6b7280"}}>Carregando atividades...</p>
-    </div>
+    <AppShell>
+      <div style={{minHeight:"60vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui"}}>
+        <p style={{color:"#6b7280"}}>Carregando atividades...</p>
+      </div>
+    </AppShell>
   );
 
   if (cards.length < 4) return (
-    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui",flexDirection:"column",gap:"16px",padding:"24px",textAlign:"center"}}>
-      <div style={{fontSize:"48px"}}>📚</div>
-      <h2 style={{color:"#1B2D5B"}}>Adicione pelo menos 4 cards na prancha para usar as atividades.</h2>
-      <Link href="/app" style={{background:"#C76B4A",color:"white",padding:"12px 24px",borderRadius:"10px",textDecoration:"none",fontWeight:"700"}}>← Ir para a Prancha</Link>
-    </div>
+    <AppShell>
+      <div style={{minHeight:"60vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"system-ui",flexDirection:"column",gap:"16px",padding:"24px",textAlign:"center"}}>
+        <div style={{fontSize:"48px"}}>📚</div>
+        <h2 style={{color:"#1B2D5B"}}>Adicione pelo menos 4 cards na prancha para usar as atividades.</h2>
+        <Link href="/app" style={{background:"#C76B4A",color:"white",padding:"12px 24px",borderRadius:"10px",textDecoration:"none",fontWeight:"700"}}>← Ir para a Prancha</Link>
+      </div>
+    </AppShell>
   );
 
-  if (!mode) return <Menu setMode={setMode} router={router} total={cards.length} />;
-  if (mode === "associacao") return <Associacao cards={cards} onBack={() => setMode(null)} />;
-  if (mode === "pareamento") return <Pareamento cards={cards} onBack={() => setMode(null)} />;
-  if (mode === "sequencia") return <Sequencia cards={cards} onBack={() => setMode(null)} />;
-  if (mode === "completar") return <CompletarFrase cards={cards} onBack={() => setMode(null)} />;
-  if (mode === "categorizar") return <Categorizar cards={cards} onBack={() => setMode(null)} />;
+  if (!mode)
+    return (
+      <Menu
+        setMode={setMode}
+        router={router}
+        total={cards.length}
+        patients={patients}
+        selectedPatient={selectedPatient}
+        setSelectedPatient={setSelectedPatient}
+        savedNotice={savedNotice}
+      />
+    );
+  if (mode === "associacao") return <Associacao cards={cards} onBack={() => setMode(null)} onFinish={(s, t) => recordResult("associacao", s, t)} />;
+  if (mode === "pareamento") return <Pareamento cards={cards} onBack={() => setMode(null)} onFinish={(s, t) => recordResult("pareamento", s, t)} />;
+  if (mode === "sequencia") return <Sequencia cards={cards} onBack={() => setMode(null)} onFinish={(s, t) => recordResult("sequencia", s, t)} />;
+  if (mode === "completar") return <CompletarFrase cards={cards} onBack={() => setMode(null)} onFinish={(s, t) => recordResult("completar", s, t)} />;
+  if (mode === "categorizar") return <Categorizar cards={cards} onBack={() => setMode(null)} onFinish={(s, t) => recordResult("categorizar", s, t)} />;
 }
 
-function Menu({ setMode, router, total }) {
+function Menu({ setMode, router, total, patients, selectedPatient, setSelectedPatient, savedNotice }) {
   const modos = [
-    { id:"associacao", emoji:"🔗", title:"Associação", desc:"Conecte a palavra à imagem correta", cor:"#2563eb" },
-    { id:"pareamento", emoji:"🃏", title:"Pareamento", desc:"Encontre os pares iguais (memória)", cor:"#7c3aed" },
-    { id:"sequencia",  emoji:"📖", title:"Sequência",  desc:"Ordene os cards para contar uma história", cor:"#059669" },
+    { id:"associacao", emoji:"🔗", title:"Associação", desc:"Conecte a palavra à imagem correta (usa seus cards!)", cor:"#2563eb" },
+    { id:"pareamento", emoji:"🃏", title:"Pareamento", desc:"Encontre os pares iguais (memória visual)", cor:"#0d9488" },
+    { id:"sequencia",  emoji:"📖", title:"Sequência",  desc:"Ordene os cards para montar frases de CAA", cor:"#059669" },
     { id:"completar",  emoji:"💬", title:"Completar Frase", desc:"Escolha o card que completa a frase", cor:"#d97706" },
-    { id:"categorizar",emoji:"🗂️", title:"Categorização", desc:"Separe os cards por categoria", cor:"#dc2626" },
+    { id:"categorizar",emoji:"🗂️", title:"Categorização", desc:"Separe os cards por categoria semântica", cor:"#C76B4A" },
   ];
 
   return (
-    <div style={{minHeight:"100vh",background:"#f9fafb",fontFamily:"system-ui,sans-serif"}}>
-      <nav style={{background:"#1B2D5B",padding:"10px 20px",display:"flex",gap:"10px",alignItems:"center",flexWrap:"wrap",borderBottom:"2px solid #C76B4A"}}>
-        <span style={{color:"#E8B4A8",fontWeight:"800",fontSize:"15px",marginRight:"8px"}}>CAA Neuro</span>
-        <a href="/app" style={{color:"white",textDecoration:"none",background:"rgba(255,255,255,0.1)",padding:"7px 14px",borderRadius:"8px",fontSize:"13px",fontWeight:"600"}}>🏠 Prancha</a>
-        <a href="/pacientes" style={{color:"white",textDecoration:"none",background:"rgba(255,255,255,0.1)",padding:"7px 14px",borderRadius:"8px",fontSize:"13px",fontWeight:"600"}}>👥 Pacientes</a>
-        <a href="/biblioteca" style={{color:"white",textDecoration:"none",background:"rgba(255,255,255,0.1)",padding:"7px 14px",borderRadius:"8px",fontSize:"13px",fontWeight:"600"}}>📚 Biblioteca</a>
-        <a href="/atividades" style={{color:"white",textDecoration:"none",background:"rgba(78,201,160,0.3)",border:"1px solid #E8B4A8",padding:"7px 14px",borderRadius:"8px",fontSize:"13px",fontWeight:"600"}}>🎯 Atividades</a>
-        <a href="/suporte" style={{color:"rgba(255,255,255,0.6)",textDecoration:"none",fontSize:"12px",marginLeft:"auto"}}>❓ Ajuda</a>
-      </nav>
-      <div style={{maxWidth:"720px",margin:"0 auto",padding:"40px 24px"}}>
-        <div style={{textAlign:"center",marginBottom:"40px"}}>
-          <h1 style={{fontSize:"28px",fontWeight:"800",color:"#1B2D5B",margin:"0 0 8px"}}>🎯 Atividades Terapêuticas</h1>
-          <p style={{color:"#6b7280",fontSize:"16px"}}>{total} cards disponíveis · Escolha uma atividade para começar</p>
+    <AppShell>
+      <div style={{maxWidth:"780px",margin:"0 auto",padding:"32px 20px",fontFamily:"system-ui,sans-serif"}}>
+        <div style={{textAlign:"center",marginBottom:"28px"}}>
+          <h1 style={{fontSize:"28px",fontWeight:"900",color:"#1B2D5B",margin:"0 0 8px"}}>🎯 Atividades Terapêuticas</h1>
+          <p style={{color:"#6b7280",fontSize:"15px",margin:0}}>{total} cards disponíveis · Pontuações salvas automaticamente no prontuário</p>
         </div>
+
+        {patients?.length > 0 && (
+          <div style={{background:"white",border:"1px solid #e5e7eb",borderRadius:"14px",padding:"14px 16px",marginBottom:"20px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"10px"}}>
+            <span style={{fontSize:"13px",fontWeight:"700",color:"#1B2D5B"}}>👤 Vincular progresso ao paciente:</span>
+            <select
+              value={selectedPatient}
+              onChange={(e) => setSelectedPatient(e.target.value)}
+              style={{padding:"8px 12px",borderRadius:"8px",border:"1.5px solid #d1d5db",fontSize:"13.5px",fontWeight:"600",color:"#1B2D5B",minWidth:"200px"}}
+            >
+              <option value="">Modo livre (apenas meu histórico)</option>
+              {patients.map((p) => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {savedNotice && (
+          <div style={{background:"#dcfce7",color:"#166534",padding:"10px 14px",borderRadius:"10px",textAlign:"center",fontWeight:"700",fontSize:"13px",marginBottom:"16px"}}>
+            {savedNotice}
+          </div>
+        )}
+
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"16px"}}>
           {modos.map(m => (
             <button key={m.id} onClick={() => setMode(m.id)}
-              style={{background:"white",border:"2px solid #e5e7eb",borderRadius:"16px",padding:"24px",textAlign:"left",cursor:"pointer",transition:"all 0.2s",display:"flex",gap:"16px",alignItems:"flex-start"}}>
-              <div style={{fontSize:"36px",lineHeight:1}}>{m.emoji}</div>
+              style={{background:"white",border:"2px solid #e5e7eb",borderRadius:"16px",padding:"22px",textAlign:"left",cursor:"pointer",transition:"all 0.2s",display:"flex",gap:"16px",alignItems:"flex-start"}}>
+              <div style={{fontSize:"34px",lineHeight:1}}>{m.emoji}</div>
               <div>
                 <div style={{fontWeight:"800",fontSize:"16px",color:"#1B2D5B",marginBottom:"4px"}}>{m.title}</div>
                 <div style={{fontSize:"13px",color:"#6b7280",lineHeight:"1.5"}}>{m.desc}</div>
@@ -220,7 +284,7 @@ function Menu({ setMode, router, total }) {
           ))}
         </div>
       </div>
-    </div>
+    </AppShell>
   );
 }
 
@@ -239,7 +303,10 @@ function GameHeader({ title, score, total, onBack, onRestart }) {
   );
 }
 
-function Congratulations({ score, total, onRestart, onBack }) {
+function Congratulations({ score, total, onRestart, onBack, onFinish }) {
+  useEffect(() => {
+    if (onFinish && total > 0) onFinish(score, total);
+  }, []);
   const pct = Math.round((score/total)*100);
   return (
     <div style={{textAlign:"center",padding:"60px 24px"}}>
@@ -256,9 +323,8 @@ function Congratulations({ score, total, onRestart, onBack }) {
   );
 }
 
-function Associacao({ cards, onBack }) {
+function Associacao({ cards, onBack, onFinish }) {
 
-  // ── DADOS 100% FIXOS — API nunca interfere ─────────────────────────────
   const FALLBACK = [
     { id:"sim",      label:"Sim",        image:"/cards/level-1/sim.webp?v=20260521-optimized" },
     { id:"nao",      label:"Não",        image:"/cards/level-1/nao.webp?v=20260521-optimized" },
@@ -280,9 +346,20 @@ function Associacao({ cards, onBack }) {
     { id:"escola",   label:"Escola",     image:"/cards/level-1/escola.webp?v=20260521-optimized" },
   ];
 
-  // Pool fixo escolhido UMA vez — embaralha o FALLBACK e pega 6
-  // Não depende de cards/API — match garantido porque ids nunca mudam
-  const pool = React.useMemo(() => shuffle([...FALLBACK]).slice(0, 6), []);
+  // Usa os cards reais da prancha do paciente quando houver >= 6 válidos, senão FALLBACK
+  const pool = React.useMemo(() => {
+    const validUser = (cards || []).filter((c) => c?.id && c?.label && c?.image);
+    const unique = [];
+    const seen = new Set();
+    for (const c of validUser) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        unique.push({ id: c.id, label: c.label, image: c.image });
+      }
+    }
+    const source = unique.length >= 6 ? unique : FALLBACK;
+    return shuffle([...source]).slice(0, 6);
+  }, [cards]);
 
   const [items,       setItems]       = useState([]);
   const [words,       setWords]       = useState([]);
@@ -344,7 +421,7 @@ function Associacao({ cards, onBack }) {
   if (done) return (
     <div style={{minHeight:"100vh",background:"#f9fafb",fontFamily:"system-ui"}}>
       <GameHeader title="🔗 Associação" score={score} total={items.length} onBack={onBack} onRestart={init} />
-      <Congratulations score={score} total={items.length} onRestart={init} onBack={onBack} />
+      <Congratulations score={score} total={items.length} onRestart={init} onBack={onBack} onFinish={onFinish} />
     </div>
   );
 
@@ -464,7 +541,7 @@ function Associacao({ cards, onBack }) {
 }
 
 
-function Pareamento({ cards, onBack }) {
+function Pareamento({ cards, onBack, onFinish }) {
   const pool = shuffle(cards.filter(c => c && c.image && c.label)).slice(0, 6);
   const [pairs] = useState(() => shuffle([...pool, ...pool].map((c,i) => ({ ...c, uid: `${c.id}-${i}` }))));
   const [flipped, setFlipped] = useState([]);
@@ -497,7 +574,7 @@ function Pareamento({ cards, onBack }) {
     <div style={{minHeight:"100vh",background:"#f9fafb",fontFamily:"system-ui"}}>
       <GameHeader title="🃏 Pareamento" score={score} total={pool.length} onBack={onBack} onRestart={restart} />
       {done
-        ? <Congratulations score={pool.length} total={pool.length} onRestart={restart} onBack={onBack} />
+        ? <Congratulations score={pool.length} total={pool.length} onRestart={restart} onBack={onBack} onFinish={onFinish} />
         : <div style={{maxWidth:"600px",margin:"24px auto",padding:"0 24px"}}>
             <p style={{textAlign:"center",color:"#6b7280",marginBottom:"16px",fontSize:"14px"}}>Movimentos: {moves}</p>
             <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"12px"}}>
@@ -520,7 +597,7 @@ function Pareamento({ cards, onBack }) {
   );
 }
 
-function Sequencia({ cards, onBack }) {
+function Sequencia({ cards, onBack, onFinish }) {
 
   // Frases completas de CAA — usando ids reais dos defaultCards
   // Cada sequencia forma uma frase com sentido real para comunicacao
@@ -624,6 +701,7 @@ function Sequencia({ cards, onBack }) {
     if (next.length === correct.length) {
       const hits = next.filter(c => c.ok).length;
       setScore(hits);
+      if (onFinish) onFinish(hits, correct.length);
       setTimeout(() => setPhase("result"), 900);
     }
   }
@@ -859,7 +937,7 @@ function Sequencia({ cards, onBack }) {
 }
 
 
-function CompletarFrase({ cards, onBack }) {
+function CompletarFrase({ cards, onBack, onFinish }) {
 
   // ── IDs VÁLIDOS: exatamente os 18 do FALLBACK ──────────────────────────
   // Qualquer card extra da API (lanche, cansado, tomar-banho...) é ignorado
@@ -996,7 +1074,7 @@ function CompletarFrase({ cards, onBack }) {
     <div style={{minHeight:"100vh",background:"#f9fafb",fontFamily:"system-ui"}}>
       <GameHeader title="💬 Completar Frase" score={score} total={rodada.length} onBack={onBack} onRestart={restart} />
       {done
-        ? <Congratulations score={score} total={rodada.length} onRestart={restart} onBack={onBack} />
+        ? <Congratulations score={score} total={rodada.length} onRestart={restart} onBack={onBack} onFinish={onFinish} />
         : frase && (
           <div style={{maxWidth:"520px",margin:"32px auto",padding:"0 20px"}}>
 
@@ -1045,7 +1123,7 @@ function CompletarFrase({ cards, onBack }) {
 }
 
 
-function Categorizar({ cards, onBack }) {
+function Categorizar({ cards, onBack, onFinish }) {
   const ALL_CAT_META = {
     core:         { label:"Essenciais",   emoji:"⭐", color:"#2563eb", bg:"#eff6ff" },
     necessidades: { label:"Necessidades", emoji:"🍎", color:"#059669", bg:"#ecfdf5" },
@@ -1069,6 +1147,12 @@ function Categorizar({ cards, onBack }) {
   const [cardAnim, setCardAnim]     = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const lang = "pt-BR";
+
+  useEffect(() => {
+    if (phase === PHASE.DONE && onFinish && queue.length > 0) {
+      onFinish(score, queue.length);
+    }
+  }, [phase]);
 
   // Sons Web Audio API
   const playSound = (type) => {

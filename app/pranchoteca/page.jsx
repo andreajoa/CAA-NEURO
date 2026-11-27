@@ -1,4 +1,5 @@
 "use client";
+import AppShell from "../components/AppShell";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -42,12 +43,12 @@ export default function PranchotecaPage() {
         cat: c.cat || c.category || "core",
       }));
 
-      // Detectar perfil mais adequado pela categoria da prancha
+      // Detectar perfil válido pela categoria da prancha
       const catMap = {
-        saude: "clinico", escola: "escolar", emocoes: "infantil",
-        necessidades: "adulto", core: "infantil", podd: "clinico",
+        saude: "adulto", escola: "escolar", emocoes: "infantil",
+        necessidades: "adulto", core: "infantil", podd: "infantil", social: "adulto",
       };
-      const profile = catMap[template.category] || "infantil";
+      const profile = catMap[normCat(template.category)] || "infantil";
       const level = "emergente";
 
       // Salvar no banco com o perfil correto
@@ -78,6 +79,7 @@ export default function PranchotecaPage() {
   );
 
   return (
+    <AppShell>
     <div style={{minHeight:"100vh",background:"#f9fafb",fontFamily:"system-ui,sans-serif"}}>
 
 
@@ -185,6 +187,7 @@ export default function PranchotecaPage() {
         </div>
       )}
     </div>
+    </AppShell>
   );
 }
 

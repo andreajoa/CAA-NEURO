@@ -1,13 +1,35 @@
 {
-  "name": "CAA Neuro",
+  "name": "CAA Neuro — Autismo, TDAH e Comunicação",
   "short_name": "CAA Neuro",
-  "description": "Sistema de comunicação aumentativa e alternativa para autismo e TDAH",
+  "description": "Plataforma completa de Comunicação Alternativa (CAA), Autismo (TEA), TDAH e neurodivergência para crianças, adolescentes, adultos, famílias e clínicas.",
   "start_url": "/app",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#C76B4A",
+  "background_color": "#FFF9F4",
+  "theme_color": "#0D9488",
   "orientation": "any",
-  "categories": ["medical", "education"],
+  "lang": "pt-BR",
+  "categories": ["medical", "education", "health", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Prancha de Comunicação",
+      "short_name": "Prancha CAA",
+      "url": "/app",
+      "icons": [{ "src": "/icon-192-v2.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Modo Paciente (com PIN)",
+      "short_name": "Paciente",
+      "url": "/paciente",
+      "icons": [{ "src": "/icon-192-v2.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Diário ABA & Emergência",
+      "short_name": "Diário & QR",
+      "url": "/diario",
+      "icons": [{ "src": "/icon-192-v2.png", "sizes": "192x192" }]
+    }
+  ],
   "icons": [
     { "src": "/icon-57-v2.png",   "sizes": "57x57",     "type": "image/png" },
     { "src": "/icon-60-v2.png",   "sizes": "60x60",     "type": "image/png" },

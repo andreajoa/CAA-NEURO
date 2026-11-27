@@ -1,159 +1,316 @@
 "use client";
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import HappyDino from "./HappyDino";
+
+const DISMISS_KEY = "caa_pwa_dismissed_until";
 
 export default function PWABanner() {
-  const [show,     setShow]     = useState(false);
-  const [os,       setOs]       = useState(null);
-  const [step,     setStep]     = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const pathname = usePathname();
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [os, setOs] = useState("desktop");
+  const [installed, setInstalled] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const [pillVisible, setPillVisible] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.matchMedia("(display-mode: standalone)").matches) return;
-    const ua = navigator.userAgent;
-    const isIos     = /iPhone|iPad|iPod/i.test(ua);
-    const isAndroid = /Android/i.test(ua);
-    if (!isIos && !isAndroid) return;
-    setOs(isIos ? "ios" : "android");
-    setShow(true);
-    const today = new Date().toISOString().slice(0,10);
-    const last  = localStorage.getItem("pwa-modal-shown");
-    if (last !== today) {
-      setExpanded(true);
-      localStorage.setItem("pwa-modal-shown", today);
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true ||
+      Boolean(window.Capacitor?.isNativePlatform?.());
+
+    if (isStandalone) {
+      setInstalled(true);
+      return;
     }
+
+    const ua = navigator.userAgent || "";
+    const isIos = /iPhone|iPad|iPod/i.test(ua);
+    const isAndroid = /Android/i.test(ua);
+    setOs(isIos ? "ios" : isAndroid ? "android" : "desktop");
+
+    const dismissedUntil = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    if (Date.now() > dismissedUntil) {
+      setPillVisible(true);
+    }
+
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setPillVisible(true);
+    };
+
+    const handleInstalled = () => {
+      setInstalled(true);
+      setDeferredPrompt(null);
+      setShowModal(false);
+      setPillVisible(false);
+      setCelebrating(true);
+      setTimeout(() => setCelebrating(false), 5500);
+    };
+
+    const handleTriggerInstall = () => {
+      setShowModal(true);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    window.addEventListener("caa-install-pwa", handleTriggerInstall);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+      window.removeEventListener("caa-install-pwa", handleTriggerInstall);
+    };
   }, []);
 
-  function dismiss() { setExpanded(false); }
-  function open()    { setExpanded(true); setStep(0); }
+  async function handleOneClickInstall() {
+    if (deferredPrompt) {
+      setInstalling(true);
+      try {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice?.outcome === "accepted") {
+          setInstalled(true);
+          setShowModal(false);
+          setPillVisible(false);
+          setCelebrating(true);
+          setTimeout(() => setCelebrating(false), 5500);
+        }
+        setDeferredPrompt(null);
+      } catch {}
+      setInstalling(false);
+      return;
+    }
+    setShowModal(true);
+  }
 
-  if (!show) return null;
+  function dismissFor14Days() {
+    localStorage.setItem(DISMISS_KEY, String(Date.now() + 14 * 24 * 60 * 60 * 1000));
+    setShowModal(false);
+    setPillVisible(false);
+  }
 
-  const stepsIos = [
-    { icon:"🌐", title:"Abra no Safari", desc:'Este app só pode ser instalado pelo Safari. Se estiver em outro navegador, copie o endereço e abra no Safari.' },
-    { icon:"⬆️", title:'Toque em "Compartilhar"', desc:'Na barra inferior do Safari, toque no ícone com uma seta para cima (□↑).' },
-    { icon:"➕", title:'"Adicionar à Tela de Início"', desc:'Role a lista de opções e toque em "Adicionar à Tela de Início".' },
-    { icon:"✅", title:"Toque em Adicionar", desc:'Confirme tocando em "Adicionar" no canto superior direito. O ícone do CAA Neuro aparece na sua tela inicial!' },
-  ];
-
-  const stepsAndroid = [
-    { icon:"🌐", title:"Abra no Chrome", desc:'Este app deve ser instalado pelo Chrome. Se estiver em outro navegador, copie o endereço e abra no Chrome.' },
-    { icon:"⋮", title:"Toque nos três pontos", desc:'No canto superior direito do Chrome, toque nos três pontinhos (⋮) para abrir o menu.' },
-    { icon:"📲", title:'"Adicionar à tela inicial"', desc:'Toque em "Adicionar à tela inicial" ou "Instalar aplicativo" — pode aparecer qualquer um dos dois.' },
-    { icon:"✅", title:"Confirme a instalação", desc:'Toque em "Adicionar" ou "Instalar". O ícone do CAA Neuro aparece na sua tela inicial!' },
-  ];
-
-  const steps  = os === "ios" ? stepsIos : stepsAndroid;
-  const curr   = steps[step];
-  const isLast = step === steps.length - 1;
+  // Keep the opening welcome screen "/" ultra-clean (it has its own inline trigger!)
+  const hideFloatingPill = pathname === "/" || pathname?.startsWith("/emergencia");
 
   return (
     <>
-      {!expanded && (
-        <button onClick={open} style={{
-          position:"fixed", bottom:"80px", right:"16px", zIndex:300,
-          background:"#C76B4A", color:"white", border:"none",
-          borderRadius:"50px", padding:"12px 18px",
-          display:"flex", alignItems:"center", gap:"8px",
-          fontWeight:"800", fontSize:"13px", cursor:"pointer",
-          boxShadow:"0 4px 20px rgba(199,107,74,0.5)",
-          animation:"pulseBtn 2s ease-in-out infinite"
-        }}>
-          📲 Instalar app
-        </button>
+      {/* Celebração com dinossauro feliz assim que o app é baixado/instalado */}
+      {celebrating && (
+        <div
+          onClick={() => setCelebrating(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1300,
+            background: "rgba(27,45,91,0.72)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#FFF9F4",
+              borderRadius: "28px",
+              padding: "32px 26px",
+              maxWidth: "380px",
+              width: "100%",
+              textAlign: "center",
+              boxShadow: "0 24px 64px rgba(0,0,0,0.32)",
+            }}
+          >
+            <HappyDino size={140} celebrating />
+            <h2 style={{ margin: "12px 0 6px", fontSize: "22px", fontWeight: "900", color: "#1B2D5B" }}>
+              Oba! App instalado! 🎉
+            </h2>
+            <p style={{ margin: "0 0 20px", fontSize: "14px", color: "#4b5563", lineHeight: 1.5 }}>
+              O <strong>CAA Neuro</strong> já está na tela inicial do seu aparelho, pronto para usar em tela cheia e offline.
+            </p>
+            <button
+              onClick={() => setCelebrating(false)}
+              style={{
+                background: "#0D9488",
+                color: "white",
+                border: "none",
+                borderRadius: "14px",
+                padding: "13px 28px",
+                fontWeight: "800",
+                fontSize: "15px",
+                cursor: "pointer",
+              }}
+            >
+              Continuar →
+            </button>
+          </div>
+        </div>
       )}
 
-      {expanded && (
-        <div style={{
-          position:"fixed", inset:0, zIndex:1000,
-          background:"rgba(0,0,0,0.65)",
-          display:"flex", alignItems:"flex-end", justifyContent:"center"
-        }}>
-          <div style={{
-            background:"white", borderRadius:"24px 24px 0 0",
-            padding:"28px 24px 40px", width:"100%", maxWidth:"480px",
-            position:"relative", maxHeight:"90vh", overflowY:"auto"
-          }}>
-            <button onClick={dismiss} style={{
-              position:"absolute", top:"16px", right:"16px",
-              background:"#f3f4f6", border:"none", borderRadius:"50%",
-              width:"32px", height:"32px", fontSize:"16px",
-              cursor:"pointer", color:"#6b7280",
-              display:"flex", alignItems:"center", justifyContent:"center"
-            }}>✕</button>
+      {/* Pílula flutuante nas telas internas com dinossauro animado */}
+      {!installed && !hideFloatingPill && pillVisible && !showModal && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "82px",
+            left: "16px",
+            zIndex: 250,
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            background: "#1B2D5B",
+            color: "white",
+            padding: "6px 10px 6px 10px",
+            borderRadius: "999px",
+            boxShadow: "0 8px 24px rgba(27,45,91,0.32)",
+            border: "1px solid rgba(232,180,168,0.45)",
+          }}
+        >
+          <button
+            onClick={handleOneClickInstall}
+            disabled={installing}
+            style={{
+              background: "none",
+              border: "none",
+              color: "white",
+              fontWeight: "800",
+              fontSize: "13px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: 0,
+            }}
+          >
+            <HappyDino size={30} />
+            <span>{installing ? "Instalando..." : deferredPrompt ? "Baixar app (1 clique)" : "Baixar no celular"}</span>
+          </button>
+          <button
+            onClick={dismissFor14Days}
+            aria-label="Fechar aviso de instalação"
+            style={{
+              background: "rgba(255,255,255,0.12)",
+              border: "none",
+              color: "rgba(255,255,255,0.8)",
+              width: "24px",
+              height: "24px",
+              borderRadius: "50%",
+              cursor: "pointer",
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
-            <div style={{width:"40px",height:"4px",background:"#e5e7eb",borderRadius:"2px",margin:"0 auto 20px"}} />
-
-            <div style={{textAlign:"center", marginBottom:"24px"}}>
-              <div style={{fontSize:"40px", marginBottom:"8px"}}>📲</div>
-              <h2 style={{fontSize:"20px",fontWeight:"800",color:"#1B2D5B",margin:"0 0 6px"}}>
-                Instale o CAA Neuro
-              </h2>
-              <p style={{color:"#6b7280",fontSize:"14px",margin:0,lineHeight:"1.5"}}>
-                Use como app no celular — sem abrir o navegador toda vez
-              </p>
+      {/* Modal de instalação com Dinossauro Feliz em animação */}
+      {showModal && (
+        <div
+          onClick={() => setShowModal(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1200,
+            background: "rgba(15,23,42,0.65)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#FFF9F4",
+              borderRadius: "28px",
+              padding: "26px 24px",
+              width: "100%",
+              maxWidth: "430px",
+              boxShadow: "0 24px 64px rgba(0,0,0,0.3)",
+              textAlign: "center",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                onClick={() => setShowModal(false)}
+                aria-label="Fechar"
+                style={{ background: "#e5e7eb", border: "none", width: "32px", height: "32px", borderRadius: "50%", cursor: "pointer", fontSize: "16px", color: "#374151" }}
+              >
+                ×
+              </button>
             </div>
 
-            <div style={{display:"flex",gap:"6px",justifyContent:"center",marginBottom:"24px"}}>
-              {steps.map((_,i) => (
-                <div key={i} onClick={() => setStep(i)} style={{
-                  width:i===step?"24px":"8px", height:"8px",
-                  borderRadius:"4px",
-                  background:i===step?"#C76B4A":i<step?"#E8B4A8":"#e5e7eb",
-                  cursor:"pointer", transition:"all 0.3s"
-                }} />
-              ))}
-            </div>
+            <HappyDino size={126} celebrating />
 
-            <div style={{
-              background:"#FFF5F2", borderRadius:"16px",
-              padding:"24px", marginBottom:"20px", textAlign:"center",
-              border:"2px solid #E8B4A8"
-            }}>
-              <div style={{fontSize:"48px", marginBottom:"12px"}}>{curr.icon}</div>
-              <div style={{
-                fontSize:"11px", fontWeight:"700", color:"#C76B4A",
-                textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:"8px"
-              }}>
-                Passo {step+1} de {steps.length}
+            <h2 style={{ margin: "6px 0 4px", fontSize: "21px", fontWeight: "900", color: "#1B2D5B" }}>
+              Baixar o app CAA Neuro
+            </h2>
+            <p style={{ margin: "0 0 18px", fontSize: "13.5px", color: "#4b5563", lineHeight: 1.45 }}>
+              Instale grátis na tela inicial — funciona como aplicativo em tela cheia e sem internet!
+            </p>
+
+            {deferredPrompt ? (
+              <button
+                onClick={handleOneClickInstall}
+                disabled={installing}
+                style={{
+                  width: "100%",
+                  background: "#0D9488",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "14px",
+                  padding: "15px",
+                  fontWeight: "900",
+                  fontSize: "16px",
+                  cursor: "pointer",
+                  marginBottom: "12px",
+                  boxShadow: "0 10px 24px rgba(13,148,136,0.28)",
+                }}
+              >
+                {installing ? "Instalando..." : "🦕 Instalar agora com 1 clique"}
+              </button>
+            ) : os === "ios" ? (
+              <div style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: "10px", marginBottom: "18px" }}>
+                <div style={{ background: "white", border: "1.5px solid #E8B4A8", borderRadius: "14px", padding: "12px 14px", fontSize: "13.5px", color: "#1B2D5B", lineHeight: 1.45 }}>
+                  <strong>1.</strong> No Safari, toque no botão <strong>Compartilhar (□↑)</strong> na parte de baixo.
+                </div>
+                <div style={{ background: "white", border: "1.5px solid #E8B4A8", borderRadius: "14px", padding: "12px 14px", fontSize: "13.5px", color: "#1B2D5B", lineHeight: 1.45 }}>
+                  <strong>2.</strong> Toque em <strong>&ldquo;Adicionar à Tela de Início&rdquo;</strong> e depois em <strong>Adicionar</strong>.
+                </div>
               </div>
-              <h3 style={{fontSize:"17px",fontWeight:"800",color:"#1B2D5B",margin:"0 0 10px"}}>
-                {curr.title}
-              </h3>
-              <p style={{color:"#42515e",fontSize:"14px",lineHeight:"1.65",margin:0}}>
-                {curr.desc}
-              </p>
-            </div>
+            ) : (
+              <div style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: "10px", marginBottom: "18px" }}>
+                <div style={{ background: "white", border: "1.5px solid #99f6e4", borderRadius: "14px", padding: "12px 14px", fontSize: "13.5px", color: "#1B2D5B", lineHeight: 1.45 }}>
+                  <strong>1.</strong> Toque no menu do navegador (<strong>⋮</strong> no canto superior direito).
+                </div>
+                <div style={{ background: "white", border: "1.5px solid #99f6e4", borderRadius: "14px", padding: "12px 14px", fontSize: "13.5px", color: "#1B2D5B", lineHeight: 1.45 }}>
+                  <strong>2.</strong> Escolha <strong>&ldquo;Instalar aplicativo&rdquo;</strong> ou <strong>&ldquo;Adicionar à tela inicial&rdquo;</strong>.
+                </div>
+              </div>
+            )}
 
-            <div style={{display:"flex",gap:"10px"}}>
-              {step > 0 && (
-                <button onClick={() => setStep(s=>s-1)} style={{
-                  flex:1, padding:"12px", borderRadius:"10px",
-                  border:"1px solid #e5e7eb", background:"white",
-                  fontSize:"14px", cursor:"pointer", fontWeight:"600", color:"#374151"
-                }}>← Anterior</button>
-              )}
-              {!isLast ? (
-                <button onClick={() => setStep(s=>s+1)} style={{
-                  flex:2, padding:"12px", borderRadius:"10px",
-                  background:"#C76B4A", color:"white", border:"none",
-                  fontSize:"14px", cursor:"pointer", fontWeight:"700"
-                }}>Próximo →</button>
-              ) : (
-                <button onClick={dismiss} style={{
-                  flex:2, padding:"12px", borderRadius:"10px",
-                  background:"#1B2D5B", color:"white", border:"none",
-                  fontSize:"14px", cursor:"pointer", fontWeight:"700"
-                }}>✅ Entendi, vou instalar!</button>
-              )}
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                onClick={() => setShowModal(false)}
+                style={{ flex: 2, background: "#C76B4A", color: "white", border: "none", borderRadius: "12px", padding: "13px", fontWeight: "800", fontSize: "14px", cursor: "pointer" }}
+              >
+                Entendi!
+              </button>
+              <button
+                onClick={dismissFor14Days}
+                style={{ flex: 1, background: "#e5e7eb", color: "#4b5563", border: "none", borderRadius: "12px", padding: "13px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}
+              >
+                Depois
+              </button>
             </div>
-
-            <button onClick={dismiss} style={{
-              display:"block", margin:"14px auto 0",
-              background:"none", border:"none",
-              color:"#9ca3af", fontSize:"13px",
-              cursor:"pointer", textDecoration:"underline"
-            }}>Agora não</button>
           </div>
         </div>
       )}

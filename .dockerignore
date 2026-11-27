@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.local
+ios
+android
+mobile-shell
+docs
+*.log
+.DS_Store

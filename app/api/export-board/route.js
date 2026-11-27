@@ -90,7 +90,7 @@ export async function POST(request) {
   </div>
   ${cardHTML}
   <div style="position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:11px;color:#9ca3af;">
-    CAA Neuro · caa-neuro.com.br · Gerado em ${new Date().toLocaleDateString("pt-BR")}
+    CAA Neuro · caaneuro.online · Gerado em ${new Date().toLocaleDateString("pt-BR")}
   </div>
 </div>
 </body>

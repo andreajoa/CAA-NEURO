@@ -5,11 +5,11 @@ export default function PublicFooter() {
     <footer className="publicFooter">
       <div>
         <h3>CAA Neuro</h3>
-        <p>Plataforma de Comunicação Aumentativa e Alternativa para profissionais da saúde e educação.</p>
+        <p>Plataforma completa para Autismo (TEA), TDAH, AuDHD e Comunicação Aumentativa e Alternativa (CAA).</p>
         <p style={{ fontSize:13, marginTop:16, color:"rgba(27,45,91,0.5)" }}>
           Responsável técnica:<br/>
           <strong style={{ color:"#C76B4A" }}>Margareth Almeida</strong><br/>
-          <span style={{ fontSize:12 }}>Fonoaudióloga · CRFa</span>
+          <span style={{ fontSize:12 }}>Neuropsicopedagoga</span>
         </p>
       </div>
       <div>

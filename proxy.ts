@@ -15,6 +15,9 @@ const isPublicRoute = createRouteMatcher([
   "/seguranca(.*)",
   "/suporte(.*)",
   "/termos(.*)",
+  "/emergencia(.*)",
+  "/api/emergency",
+  "/api/feedback",
   "/api/testimonials",
   "/api/images/search",
   "/api/images/file",
@@ -35,7 +38,6 @@ const isPublicRoute = createRouteMatcher([
   "/__clerk(.*)",
 ]);
 
-// Arquivos estáticos nunca exigem autenticação
 const isStatic = createRouteMatcher([
   "/manifest.json",
   "/sw.js",
@@ -47,6 +49,7 @@ const isStatic = createRouteMatcher([
   "/(.*).png",
   "/(.*).jpg",
   "/(.*).svg",
+  "/(.*).webp",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

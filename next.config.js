@@ -5,7 +5,6 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Cache longo para todos os assets estáticos (imagens, fontes, etc.)
         source: "/cards/:path*",
         headers: [
           {
@@ -19,7 +18,7 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
         ],
       },
     ];
