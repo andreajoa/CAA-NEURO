@@ -7,5 +7,8 @@ ios
 android
 mobile-shell
 docs
+scripts
+send_promo*.js
+tsconfig.tsbuildinfo
 *.log
 .DS_Store
