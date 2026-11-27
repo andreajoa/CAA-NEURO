@@ -282,7 +282,7 @@ function Menu({ setMode, router, total, patients, selectedPatient, setSelectedPa
           </div>
         )}
 
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"16px"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%, 250px),1fr))",gap:"16px"}}>
           {modos.map(m => (
             <button key={m.id} onClick={() => setMode(m.id)}
               style={{background:"white",border:"2px solid #e5e7eb",borderRadius:"16px",padding:"22px",textAlign:"left",cursor:"pointer",transition:"all 0.2s",display:"flex",gap:"16px",alignItems:"flex-start"}}>

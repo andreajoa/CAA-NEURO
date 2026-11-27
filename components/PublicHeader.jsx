@@ -21,7 +21,7 @@ export default function PublicHeader() {
 
       <div className="navActions">
         <Link href="/sign-in" className="loginBtn">Entrar</Link>
-        <Link href="/sign-up" className="primaryBtn">Começar gratuitamente</Link>
+        <Link href="/sign-up" className="primaryBtn">Cadastrar grátis</Link>
       </div>
     </header>
   );

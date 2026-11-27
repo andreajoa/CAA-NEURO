@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SignIn } from "@clerk/nextjs";
 
 const ptBR = {
@@ -50,15 +51,62 @@ const ptBR = {
 
 export default function Page() {
   return (
-    <main className="authPage">
-      <div style={{textAlign:"center",marginBottom:"24px",padding:"0 16px"}}>
-        <h2 style={{fontSize:"22px",fontWeight:"800",color:"#1B2D5B",margin:"0 0 6px"}}>
+    <main
+      className="authPage"
+      style={{
+        minHeight: "100vh",
+        padding:
+          "max(16px, env(safe-area-inset-top, 16px)) 16px max(32px, env(safe-area-inset-bottom, 32px))",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "420px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+          marginBottom: "18px",
+        }}
+      >
+        <Link
+          href="/"
+          style={{
+            color: "#1B2D5B",
+            textDecoration: "none",
+            fontWeight: "700",
+            fontSize: "14px",
+            padding: "8px 12px",
+            borderRadius: "10px",
+            background: "rgba(255,255,255,0.72)",
+            border: "1px solid rgba(27,45,91,0.12)",
+          }}
+        >
+          ← Início
+        </Link>
+        <Link
+          href="/sign-up"
+          style={{
+            color: "#C76B4A",
+            textDecoration: "none",
+            fontWeight: "800",
+            fontSize: "14px",
+          }}
+        >
+          Criar conta →
+        </Link>
+      </div>
+
+      <div style={{ textAlign: "center", marginBottom: "16px", padding: "0 8px", maxWidth: "420px" }}>
+        <h1 style={{ fontSize: "clamp(20px, 5vw, 24px)", fontWeight: "800", color: "#1B2D5B", margin: "0 0 6px" }}>
           Bem-vindo de volta 👋
-        </h2>
-        <p style={{color:"#6b7280",fontSize:"14px",margin:0}}>
+        </h1>
+        <p style={{ color: "#4b5563", fontSize: "14px", margin: 0 }}>
           Entre com seu e-mail ou conta do Google
         </p>
       </div>
+
       <SignIn
         routing="path"
         path="/sign-in"
@@ -66,6 +114,12 @@ export default function Page() {
         fallbackRedirectUrl="/inicio"
         forceRedirectUrl="/inicio"
         localization={ptBR}
+        appearance={{
+          elements: {
+            rootBox: { width: "100%", maxWidth: "420px" },
+            cardBox: { width: "100%", maxWidth: "420px" },
+          },
+        }}
       />
     </main>
   );

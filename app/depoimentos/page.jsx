@@ -167,7 +167,7 @@ export default function DepoimentosPage() {
             <p style={{ color:"#9ca3af", fontSize:"15px" }}>Ainda não há depoimentos publicados.</p>
           </div>
         ) : (
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))", gap:"24px" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(min(100%, 260px),1fr))", gap:"24px" }}>
             {testimonials.map(t => (
               <div key={t.id} style={{ background:"white", borderRadius:"18px", border: t.destaque ? "2px solid #C76B4A" : "1px solid #e5e7eb", padding:"28px", display:"flex", flexDirection:"column", gap:"16px", position:"relative" }}>
                 {t.destaque && (

@@ -14,7 +14,7 @@ const NAV = () => (
 
 const S = {
   page: {minHeight:"100vh",background:"#F2E8E1",fontFamily:"Arial,Helvetica,sans-serif"},
-  container: {maxWidth:"1000px",margin:"0 auto",padding:"32px 24px"},
+  container: {maxWidth:"1000px",margin:"0 auto",padding:"clamp(18px, 4vw, 32px) clamp(14px, 4vw, 24px)"},
   card: {background:"white",borderRadius:"16px",border:"1px solid #e2e8f0",padding:"24px",marginBottom:"16px",boxShadow:"0 2px 8px rgba(0,0,0,0.06)"},
   title: {fontSize:"28px",fontWeight:"900",color:"#1B2D5B",margin:"0 0 4px"},
   btn: {border:"none",borderRadius:"10px",padding:"10px 20px",fontWeight:"700",cursor:"pointer",fontSize:"14px"},
@@ -84,7 +84,7 @@ export default function InstitucionalPage() {
           <h1 style={S.title}>Nova Organização</h1>
         </div>
         <div style={S.card}>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"16px"}}>
+          <div className="caa-org-form-grid">
             <div style={{gridColumn:"1/-1"}}>
               <label style={S.lbl}>Nome da organização *</label>
               <input style={S.inp} value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})} placeholder="Ex: Prefeitura de São Paulo — Secretaria de Saúde" />
@@ -142,7 +142,7 @@ export default function InstitucionalPage() {
 
         {/* Stats da organização */}
         {orgDetails && (
-          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"12px",marginBottom:"16px"}}>
+          <div className="caa-org-stats-grid">
             {[
               {label:"Profissionais",val:orgDetails.members?.length||0,icon:"👩‍⚕️",color:"#eff6ff",tc:"#1d4ed8"},
               {label:"Pacientes",val:orgDetails.stats?.patients||0,icon:"👥",color:"#f0fdf4",tc:"#166534"},
@@ -160,7 +160,7 @@ export default function InstitucionalPage() {
         {/* Convidar profissional */}
         <div style={S.card}>
           <h2 style={{fontSize:"16px",fontWeight:"800",color:"#1B2D5B",marginBottom:"16px"}}>➕ Convidar profissional</h2>
-          <div style={{display:"grid",gridTemplateColumns:"1fr auto auto",gap:"10px",alignItems:"end"}}>
+          <div className="caa-org-invite-grid">
             <div>
               <label style={S.lbl}>E-mail do profissional</label>
               <input style={S.inp} value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="fonoaudiologo@email.com" />
@@ -229,7 +229,7 @@ export default function InstitucionalPage() {
             <button onClick={()=>setView("nova")} style={{...S.btn,background:"#C76B4A",color:"white",fontSize:"15px",padding:"12px 28px"}}>Criar primeira organização</button>
           </div>
         ) : orgs.map(org=>(
-          <div key={org.id} style={{...S.card,display:"flex",alignItems:"center",gap:"16px",cursor:"pointer"}}
+          <div key={org.id} style={{...S.card,display:"flex",alignItems:"center",gap:"14px",flexWrap:"wrap",cursor:"pointer"}}
             onClick={()=>{setSelectedOrg(org);setView("detalhes");loadOrgDetails(org.id);}}>
             <div style={{width:"48px",height:"48px",borderRadius:"12px",background:"#1B2D5B",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"22px",flexShrink:0}}>
               {org.tipo==="prefeitura"?"🏛️":org.tipo==="clinica"?"🏥":org.tipo==="escola"?"🏫":org.tipo==="hospital"?"🏨":"🤝"}

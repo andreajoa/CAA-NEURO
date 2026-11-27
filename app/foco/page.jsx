@@ -234,7 +234,7 @@ function FocoInner() {
         ]}
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "18px", alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))", gap: "18px", alignItems: "start" }}>
         {/* Timer Visual */}
         <div style={{ background: "white", borderRadius: "20px", border: "1px solid #e5e7eb", padding: "24px", textAlign: "center", boxShadow: "0 4px 16px rgba(27,45,91,0.05)" }}>
           <input

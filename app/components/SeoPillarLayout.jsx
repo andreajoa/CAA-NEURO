@@ -85,22 +85,19 @@ export default function SeoPillarLayout({
             flexWrap: "wrap",
           }}
         >
-          <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "10px", textDecoration: "none", color: "#1B2D5B" }}>
-            <img src="/logo.png" alt="CAA Neuro" style={{ height: "34px", width: "auto" }} />
-            <span style={{ fontWeight: 900, fontSize: "18px", letterSpacing: "-0.03em" }}>
-              CAA <span style={{ color: "#C76B4A" }}>Neuro</span>
-            </span>
+          <Link href="/" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", color: "#1B2D5B" }} aria-label="CAA Neuro">
+            <img src="/logo.png" alt="CAA Neuro" style={{ height: "34px", width: "auto", display: "block" }} />
           </Link>
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
             <Link
               href="/sign-in"
-              style={{ padding: "8px 16px", borderRadius: "10px", border: "1.5px solid #1B2D5B", color: "#1B2D5B", textDecoration: "none", fontWeight: 700, fontSize: "13.5px" }}
+              style={{ padding: "8px 14px", borderRadius: "10px", border: "1.5px solid #1B2D5B", color: "#1B2D5B", textDecoration: "none", fontWeight: 700, fontSize: "13.5px" }}
             >
               Entrar
             </Link>
             <Link
               href="/sign-up"
-              style={{ padding: "9px 18px", borderRadius: "10px", background: "#C76B4A", color: "#FFFFFF", textDecoration: "none", fontWeight: 800, fontSize: "13.5px" }}
+              style={{ padding: "9px 14px", borderRadius: "10px", background: "#C76B4A", color: "#FFFFFF", textDecoration: "none", fontWeight: 800, fontSize: "13.5px" }}
             >
               Cadastrar grátis
             </Link>

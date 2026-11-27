@@ -93,8 +93,33 @@ export default function PWABanner() {
     setPillVisible(false);
   }
 
-  // Keep the opening welcome screen "/" ultra-clean (it has its own inline trigger!)
-  const hideFloatingPill = pathname === "/" || pathname?.startsWith("/emergencia");
+  // Keep opening, auth, emergency and public reading screens unobstructed (they have inline install triggers!)
+  const publicOrAuthPaths = [
+    "/",
+    "/sign-in",
+    "/sign-up",
+    "/emergencia",
+    "/recursos",
+    "/beneficios",
+    "/para-quem",
+    "/como-funciona",
+    "/autismo-caa",
+    "/tdah",
+    "/para-familias",
+    "/clinicas-e-escolas",
+    "/duvidas",
+    "/depoimentos",
+    "/profissionais",
+    "/seguranca",
+    "/suporte",
+    "/termos",
+    "/privacidade",
+    "/planos",
+    "/prancha",
+  ];
+  const hideFloatingPill = publicOrAuthPaths.some((p) =>
+    p === "/" ? pathname === "/" : pathname === p || pathname?.startsWith(`${p}/`)
+  );
 
   return (
     <>
@@ -156,8 +181,9 @@ export default function PWABanner() {
         <div
           style={{
             position: "fixed",
-            bottom: "82px",
-            left: "16px",
+            bottom: "max(82px, calc(74px + env(safe-area-inset-bottom, 0px)))",
+            left: "12px",
+            maxWidth: "calc(100vw - 24px)",
             zIndex: 250,
             display: "flex",
             alignItems: "center",
@@ -231,9 +257,11 @@ export default function PWABanner() {
             style={{
               background: "#FFF9F4",
               borderRadius: "28px",
-              padding: "26px 24px",
+              padding: "24px 20px",
               width: "100%",
               maxWidth: "430px",
+              maxHeight: "90vh",
+              overflowY: "auto",
               boxShadow: "0 24px 64px rgba(0,0,0,0.3)",
               textAlign: "center",
             }}

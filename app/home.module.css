@@ -1,3 +1,16 @@
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .appScreen {
   --bg: #faf6f2;
   --surface: #ffffff;
@@ -5,16 +18,23 @@
   --terracotta: #c76b4a;
   --terracotta-dark: #a94f32;
   --teal: #0d9488;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  min-height: 100svh;
   min-height: 100dvh;
   width: 100%;
-  overflow: hidden;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: radial-gradient(circle at 50% 42%, #ffffff 0%, #faf6f2 62%, #f2e8e1 100%);
   color: var(--navy);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: max(20px, env(safe-area-inset-top, 20px)) clamp(20px, 5vw, 44px) max(26px, env(safe-area-inset-bottom, 26px));
+  padding:
+    max(14px, env(safe-area-inset-top, 14px))
+    clamp(16px, 5vw, 44px)
+    max(18px, env(safe-area-inset-bottom, 18px));
+  gap: clamp(8px, 2vh, 20px);
 }
 
 .appScreen * {
@@ -22,6 +42,7 @@
 }
 
 .topBar {
+  flex-shrink: 0;
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
@@ -33,45 +54,116 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   text-decoration: none;
   color: var(--navy);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .brandLogo {
-  height: 38px;
+  height: clamp(34px, 5.2vh, 46px);
   width: auto;
+  max-width: min(190px, 52vw);
   object-fit: contain;
+  display: block;
 }
 
-.brandName {
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  color: var(--navy);
-}
-
-.brandName span {
-  color: var(--terracotta);
+.bodyGrid {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 2.4vh, 26px);
 }
 
 .centerStage {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 100%;
+  padding: 4px 0;
+}
+
+.puzzleStage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.puzzleBox {
+  position: relative;
+  width: min(290px, 68vw, 40vh);
+  height: min(290px, 68vw, 40vh);
+  min-width: 156px;
+  min-height: 156px;
+  display: grid;
+  place-items: center;
+}
+
+@supports (height: 100dvh) {
+  .brandLogo {
+    height: clamp(34px, 5.2dvh, 46px);
+  }
+  .puzzleBox {
+    width: min(290px, 68vw, 38dvh);
+    height: min(290px, 68vw, 38dvh);
+  }
+}
+
+.puzzleAura {
+  position: absolute;
+  width: 74%;
+  height: 74%;
+  border-radius: 42px;
+  background: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.18) 0%,
+    rgba(244, 180, 0, 0.14) 45%,
+    rgba(13, 148, 136, 0.1) 75%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.puzzleHint {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.puzzleHint:hover {
+  color: var(--navy);
 }
 
 .bottomActions {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding-bottom: 2px;
 }
 
 .buttonRow {
@@ -85,7 +177,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 54px;
+  min-height: 52px;
+  padding: 0 16px;
   border-radius: 16px;
   background: var(--terracotta);
   color: #ffffff;
@@ -94,6 +187,8 @@
   font-weight: 800;
   box-shadow: 0 12px 26px rgba(199, 107, 74, 0.26);
   transition: transform 0.18s ease, background-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .btnPrimary:hover {
@@ -101,11 +196,16 @@
   transform: translateY(-2px);
 }
 
+.btnPrimary:active {
+  transform: scale(0.98);
+}
+
 .btnSecondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 54px;
+  min-height: 52px;
+  padding: 0 16px;
   border-radius: 16px;
   background: var(--surface);
   border: 2px solid var(--navy);
@@ -114,11 +214,17 @@
   font-size: 16px;
   font-weight: 800;
   transition: transform 0.18s ease, background-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .btnSecondary:hover {
   background: #f4f6fb;
   transform: translateY(-2px);
+}
+
+.btnSecondary:active {
+  transform: scale(0.98);
 }
 
 .installTrigger {
@@ -128,20 +234,82 @@
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .installTrigger:hover {
   background: rgba(13, 148, 136, 0.08);
 }
 
-@media (max-width: 440px) {
+@media (max-width: 520px) {
+  .btnPrimary,
+  .btnSecondary {
+    min-height: 50px;
+    font-size: 15px;
+    border-radius: 14px;
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 300px) {
   .buttonRow {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-height: 560px) and (orientation: portrait) {
+  .puzzleBox {
+    width: min(210px, 58vw, 34vh);
+    height: min(210px, 58vw, 34vh);
+  }
+  .btnPrimary,
+  .btnSecondary {
+    min-height: 48px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .appScreen {
+    gap: 6px;
+    padding-top: max(10px, env(safe-area-inset-top, 10px));
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  }
+  .brandLogo {
+    height: 30px;
+  }
+  .bodyGrid {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 4vw, 48px);
+  }
+  .centerStage {
+    flex: 0 1 auto;
+    width: auto;
+  }
+  .puzzleBox {
+    width: min(210px, 48vh);
+    height: min(210px, 48vh);
+    min-width: 136px;
+    min-height: 136px;
+  }
+  .bottomActions {
+    flex: 1 1 260px;
+    max-width: 340px;
+    margin: 0;
+  }
+  .btnPrimary,
+  .btnSecondary {
+    min-height: 46px;
+    font-size: 15px;
   }
 }

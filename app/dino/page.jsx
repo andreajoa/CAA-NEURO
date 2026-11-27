@@ -974,7 +974,7 @@ function DinoRpgInner() {
 
       {/* ── ABA 2: ATRIBUTOS RPG & RELÍQUIAS ── */}
       {tab === "evolucao" && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "22px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))", gap: "22px" }}>
           <div style={{ background: "white", borderRadius: "22px", border: "1px solid #e2e8f0", padding: "24px" }}>
             <h2 style={{ margin: "0 0 16px", fontSize: "18px", fontWeight: "900", color: "#1B2D5B" }}>
               ⚡ Atributos do {dino.name}

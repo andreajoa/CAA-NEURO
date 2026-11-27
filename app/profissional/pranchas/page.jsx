@@ -143,11 +143,11 @@ export default function PranchasTerapeuticas(){
 
   return (
     <AppShell>
-      <div style={{maxWidth:1200,margin:"0 auto",padding:"32px 24px",fontFamily:"system-ui"}}>
-        <h1 style={{fontSize:28,fontWeight:900,color:"#1B2D5B",margin:"0 0 6px"}}>Pranchas Terapêuticas</h1>
+      <div style={{maxWidth:1200,margin:"0 auto",padding:"clamp(18px, 4vw, 32px) clamp(14px, 4vw, 24px)",fontFamily:"system-ui"}}>
+        <h1 style={{fontSize:"clamp(22px, 5vw, 28px)",fontWeight:900,color:"#1B2D5B",margin:"0 0 6px"}}>Pranchas Terapêuticas</h1>
         <p style={{color:"#6b7280",margin:"0 0 24px"}}>Monte pranchas individuais para cada paciente, compartilhe por link ou imprima em PDF.</p>
 
-        <div style={{display:"grid",gridTemplateColumns:"280px 1fr",gap:20}}>
+        <div className="caa-pranchas-grid">
           <aside style={panel}>
             <button onClick={()=>{setToken("");setShareUrl("");setTitle("Prancha terapêutica personalizada");setCards(emptyCards());}} style={btnGreen}>+ Nova prancha</button>
             <h3 style={h3}>Pranchas salvas</h3>

@@ -1,4 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -69,6 +70,14 @@ const isStatic = createRouteMatcher([
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  const proto = req.headers.get("x-forwarded-proto");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+  if (proto === "http" && /(^|\.)caaneuro\.online$/i.test(host)) {
+    const httpsUrl = new URL(req.url);
+    httpsUrl.protocol = "https:";
+    httpsUrl.host = host;
+    return NextResponse.redirect(httpsUrl, 308);
+  }
   if (isStatic(req)) return;
   if (!isPublicRoute(req)) await auth.protect();
 });

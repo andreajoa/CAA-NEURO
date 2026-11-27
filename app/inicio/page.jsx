@@ -155,7 +155,7 @@ export default function InicioHubPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "32px 22px 64px" }}>
+      <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "clamp(18px, 4vw, 32px) clamp(14px, 4vw, 22px) 64px" }}>
         {/* ── 1. BOAS-VINDAS CLEAN E ESPAÇADAS ── */}
         <header
           style={{
@@ -209,7 +209,7 @@ export default function InicioHubPage() {
             </span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "16px" }}>
             {starterSteps.map((step) => {
               const done = visited.includes(step.id);
               return (
@@ -264,7 +264,7 @@ export default function InicioHubPage() {
             ✨ Escolha sua área
           </h2>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))", gap: "20px" }}>
             {worlds.map((w) => (
               <div
                 key={w.id}

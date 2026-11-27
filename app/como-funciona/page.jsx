@@ -3,12 +3,8 @@ import Link from "next/link";
 export default function Page() {
   return (<PublicShell>
     <main style={{minHeight:"100vh",fontFamily:"Arial,sans-serif",background:"#F2E8E1"}}>
-      <div style={{background:"#0a1e0f",padding:"20px 40px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <Link href="/" style={{color:"#E8B4A8",fontWeight:700,fontSize:20,textDecoration:"none"}}>CAA Neuro</Link>
-        <Link href="/sign-in" style={{color:"white",textDecoration:"none",fontSize:14}}>Entrar</Link>
-      </div>
-      <div style={{maxWidth:800,margin:"60px auto",padding:"0 40px"}}>
-        <h1 style={{color:"#1B2D5B",fontSize:36,marginBottom:16}}>Como funciona</h1>
+      <div style={{maxWidth:800,margin:"0 auto",padding:"clamp(28px, 5vw, 60px) clamp(16px, 4vw, 32px)"}}>
+        <h1 style={{color:"#1B2D5B",fontSize:"clamp(28px, 6vw, 36px)",margin:"0 0 16px"}}>Como funciona</h1>
         <p style={{color:"#405047",fontSize:16,lineHeight:1.8,marginBottom:40}}>Do cadastro ao atendimento real em menos de 5 minutos.</p>
         <div style={{display:"flex",flexDirection:"column",gap:0}}>
           {[["1","Crie sua conta gratuitamente","Acesse com e-mail ou Google. Seu perfil profissional é criado automaticamente com autenticação segura via Clerk."],["2","Cadastre seus pacientes","Cada paciente tem perfil próprio, histórico de sessões e prancha personalizada. Nada se mistura entre atendimentos."],["3","Monte a prancha","Escolha cards por categoria, nível e tema. Adicione imagens reais, edite nomes e organize por nível comunicativo."],["4","Use no atendimento","Abra no celular ou tablet durante a sessão. O paciente interage diretamente com a prancha na tela."],["5","Registre a sessão","Adicione observações clínicas, anote evoluções e salve o histórico da sessão com data e hora."],["6","Acompanhe a evolução","Visualize o progresso ao longo do tempo. Dados que embasam relatórios e laudos clínicos."]].map(([n,t,d])=>(

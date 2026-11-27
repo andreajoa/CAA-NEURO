@@ -7,6 +7,7 @@
   --terracotta-dark: #a94f32;
   --blush: #e8b4a8;
   --line: rgba(27, 45, 91, 0.16);
+  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-items: center;

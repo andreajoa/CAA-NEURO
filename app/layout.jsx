@@ -68,6 +68,14 @@ export const metadata = {
       "Comunicação Alternativa offline, rotina visual sem culpa, Assistente IA e ruído marrom para crianças, adolescentes, adultos e clínicas no Brasil.",
   },
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon-192-v2.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/icon-180-v2.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -79,7 +87,6 @@ export const viewport = {
   themeColor: "#0D9488",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
 };
 
@@ -160,7 +167,15 @@ export default function RootLayout({ children }) {
     <ClerkProvider localization={ptBR}>
       <html lang="pt-BR">
         <head>
+          <link rel="icon" href="/favicon.ico" sizes="any" />
+          <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
           <link rel="manifest" href="/manifest.json" />
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                'if(location.protocol==="http:"&&/(^|\\.)caaneuro\\.online$/i.test(location.hostname)){location.replace("https://"+location.host+location.pathname+location.search+location.hash);}',
+            }}
+          />
           <link rel="apple-touch-icon" href="/icon-180-v2.png" />
           <link rel="apple-touch-icon" sizes="180x180" href="/icon-180-v2.png" />
           <link rel="apple-touch-icon" sizes="167x167" href="/icon-167-v2.png" />

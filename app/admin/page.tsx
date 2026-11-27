@@ -236,7 +236,7 @@ export default function AdminPage() {
               ))}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: "20px", marginBottom: "24px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 270px),1fr))", gap: "20px", marginBottom: "24px" }}>
               <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: "16px", border: "1px solid rgba(255,255,255,0.08)", padding: "22px" }}>
                 <h3 style={{ fontSize: "13px", fontWeight: "700", color: "rgba(255,255,255,0.65)", margin: "0 0 14px", textTransform: "uppercase" }}>📈 Crescimento de usuários (30 dias)</h3>
                 <LineChart data={stats?.usersPerDay || []} color="#E8B4A8" />

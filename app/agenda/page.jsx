@@ -222,10 +222,10 @@ export default function AgendaPage() {
 
   return (
     <AppShell>
-      <div style={{ padding:"28px 32px" }}>
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"28px", flexWrap:"wrap", gap:"12px" }}>
+      <div style={{ padding:"clamp(16px, 3.5vw, 28px) clamp(14px, 4vw, 32px)" }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"24px", flexWrap:"wrap", gap:"12px" }}>
           <div>
-            <h1 style={{ margin:0, fontSize:"26px", fontWeight:"800", color:"#1B2D5B" }}>📅 Agenda clínica</h1>
+            <h1 style={{ margin:0, fontSize:"clamp(22px, 5vw, 26px)", fontWeight:"800", color:"#1B2D5B" }}>📅 Agenda clínica</h1>
             <p style={{ margin:"4px 0 0", color:"#6b7280", fontSize:"14px" }}>{MESES[mesAtual]} {anoAtual} · Sessões, pacientes e pranchas</p>
           </div>
           <button onClick={()=>setShowForm(s=>!s)}
@@ -234,7 +234,7 @@ export default function AgendaPage() {
           </button>
         </div>
 
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 360px", gap:"24px", alignItems:"start" }}>
+        <div className="caa-agenda-grid">
           <div style={{ background:"white", borderRadius:"16px", border:"1px solid #e5e7eb", overflow:"hidden" }}>
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"16px 20px", borderBottom:"1px solid #f3f4f6" }}>
               <button onClick={()=>{ if(mesAtual===0){setMesAtual(11);setAnoAtual(a=>a-1);}else setMesAtual(m=>m-1); }}

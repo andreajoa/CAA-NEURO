@@ -292,7 +292,7 @@ export default function DiarioEmergenciaPage() {
         )}
 
         {tab === "emergencia" && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "20px", alignItems: "start" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 270px), 1fr))", gap: "20px", alignItems: "start" }}>
             <form onSubmit={saveEmergency} style={{ background: "white", borderRadius: "20px", padding: "24px", border: "1px solid #e5e7eb" }}>
               <h2 style={{ margin: "0 0 6px", fontSize: "18px", fontWeight: "800", color: "#1B2D5B" }}>Configurar Cartão de Segurança</h2>
               <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#6b7280", lineHeight: 1.5 }}>

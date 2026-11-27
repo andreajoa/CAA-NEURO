@@ -89,7 +89,7 @@ export default function Profissionais() {
         ) : (
           <>
             <p style={{color:"#6b7280",fontSize:"14px",marginBottom:"16px"}}>{filtered.length} profissional{filtered.length!==1?"is":""} encontrado{filtered.length!==1?"s":""}</p>
-            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(320px,1fr))",gap:"16px"}}>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%, 280px),1fr))",gap:"16px"}}>
               {filtered.map(p => <CardProfissional key={p.id} p={p} />)}
             </div>
           </>

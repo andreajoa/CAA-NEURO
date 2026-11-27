@@ -352,7 +352,7 @@ export default function AppShell({ children }) {
       </aside>
 
       {/* ── CONTEÚDO PRINCIPAL ── */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, paddingBottom: isMobile ? "78px" : 0 }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, maxWidth: "100%", paddingBottom: isMobile ? "calc(78px + env(safe-area-inset-bottom, 0px))" : 0 }}>
         {isMobile && (
           <header
             style={{
@@ -361,11 +361,12 @@ export default function AppShell({ children }) {
               zIndex: 30,
               background: "#FFFFFF",
               color: "#1B2D5B",
-              padding: "0 16px",
-              height: "58px",
+              padding: "env(safe-area-inset-top, 0px) 14px 0",
+              minHeight: "58px",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
+              gap: "8px",
               borderBottom: "1px solid rgba(27,45,91,0.1)",
             }}
           >
@@ -411,15 +412,20 @@ export default function AppShell({ children }) {
                 href={item.href}
                 style={{
                   flex: 1,
+                  minWidth: 0,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "3px",
+                  padding: "6px 2px",
                   textDecoration: "none",
                   color: active ? "#C76B4A" : "#64748b",
-                  fontSize: "11px",
+                  fontSize: "clamp(10px, 2.7vw, 11px)",
                   fontWeight: active ? "800" : "600",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
                 }}
               >
                 <span style={{ fontSize: "20px" }}>{item.icon}</span>

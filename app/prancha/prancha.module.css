@@ -10,6 +10,7 @@
   --blush: #e8b4a8;
   --line: rgba(27, 45, 91, 0.16);
   --shadow: 0 28px 80px rgba(83, 47, 35, 0.14);
+  min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
   max-width: 100%;
@@ -119,6 +120,7 @@
 
 .hero {
   width: min(1400px, calc(100% - 48px));
+  min-height: calc(100vh - 72px);
   min-height: calc(100dvh - 72px);
   margin: 0 auto;
   padding: 48px 0 64px;
@@ -195,6 +197,7 @@
 
 .heroVisual {
   position: relative;
+  min-height: min(660px, 71vh);
   min-height: min(660px, 71dvh);
 }
 
@@ -465,6 +468,7 @@
 }
 
 .methodCard {
+  min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
   padding: 11vh max(24px, calc((100vw - 1400px) / 2));

@@ -5,9 +5,12 @@
    Suave: #F5EDE8 | Rosa: #E8B4A8 | Borgonha: #B05E50
    ═══════════════════════════════════════════ */
 *{box-sizing:border-box}
-body{margin:0;background:#F2E8E1;color:#1B2D5B;font-family:Arial,Helvetica,sans-serif}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;height:-webkit-fill-available}
+body{margin:0;background:#F2E8E1;color:#1B2D5B;font-family:Arial,Helvetica,sans-serif;min-height:100vh;min-height:-webkit-fill-available}
+img,video{max-width:100%}
 button,input,select{font-family:inherit}
 button{cursor:pointer}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 
 .caa-page{max-width:1640px;margin:auto;padding:24px}
 .caa-header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:18px}
@@ -420,10 +423,21 @@ display:none;
 }
 
 @media(max-width:700px){
-.landingNav{height:auto;padding:18px;align-items:flex-start}.navActions{flex-direction:column;gap:8px}.loginBtn,.primaryBtn{padding:12px 16px}
+.landingNav{height:auto;padding:12px 16px;align-items:center;flex-wrap:wrap;gap:10px 12px}
+.landingNav .brand{gap:8px;min-width:0}
+.landingNav .brand svg{width:30px;height:30px;flex-shrink:0}
+.landingNav .brand strong{font-size:20px;line-height:1}
+.landingNav .brand span{font-size:13px;letter-spacing:1.4px}
+.navActions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;max-width:100%;white-space:normal}
+.loginBtn,.primaryBtn{padding:10px 14px;font-size:13.5px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;animation:none}
 .heroText h1{font-size:38px}.heroActions,.trustRow{flex-direction:column}.painGrid{grid-template-columns:1fr}
 .featuresLanding,.professionalsStrip,.bottomCta{grid-template-columns:1fr}
 .quoteCard{position:relative;right:auto;top:auto;width:auto;margin-top:20px}
+}
+@media(max-width:400px){
+.landingNav{padding:10px 12px}
+.navActions{width:100%;display:grid;grid-template-columns:auto 1fr;gap:8px}
+.loginBtn,.primaryBtn{padding:9px 12px;font-size:13px;text-align:center}
 }
 
 
@@ -1264,19 +1278,75 @@ display:none;
 .cl-signIn-root,
 .cl-signUp-root {
   width: 100% !important;
+  max-width: 100% !important;
   display: flex !important;
   justify-content: center !important;
   align-items: flex-start !important;
-  padding-top: 40px !important;
+  padding-top: 8px !important;
 }
+.cl-cardBox,
 .cl-card {
   width: 100% !important;
-  max-width: 420px !important;
+  max-width: min(420px, 100%) !important;
   margin: 0 auto !important;
+  box-sizing: border-box !important;
 }
-/* Garante que a página de sign-in ocupa a tela toda */
+/* Garante que a página ocupa a tela toda sem rolagem horizontal */
 html, body {
   width: 100% !important;
+  max-width: 100% !important;
   min-height: 100vh !important;
+  min-height: -webkit-fill-available !important;
   overflow-x: hidden !important;
+}
+
+/* ── Grids responsivos reutilizáveis (Agenda, Pranchas, Institucional) ── */
+.caa-agenda-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+.caa-pranchas-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.caa-org-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.caa-org-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.caa-org-invite-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 900px) {
+  .caa-agenda-grid,
+  .caa-pranchas-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .caa-org-form-grid,
+  .caa-org-invite-grid {
+    grid-template-columns: 1fr;
+  }
+  .caa-org-invite-grid select,
+  .caa-org-invite-grid button {
+    width: 100% !important;
+  }
+  .caa-org-stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  }
 }

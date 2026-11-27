@@ -108,7 +108,7 @@ export default function PranchotecaPage() {
             <p style={{ fontWeight:"700", color:"#374151" }}>Nenhuma prancha encontrada</p>
           </div>
         ) : (
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(min(100%, 260px),1fr))", gap:"20px" }}>
             {shown.map(t => (
               <div key={t.id} style={{ background:"white", borderRadius:"16px", border:"1px solid #e5e7eb", padding:"24px", display:"flex", flexDirection:"column", gap:"12px" }}>
                 <div>
