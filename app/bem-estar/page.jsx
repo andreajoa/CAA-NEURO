@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
+import { loadSavedReminders, scheduleGentleReminder, removeGentleReminder } from "../../lib/reminders";
 
 const MED_PRESETS = [
   { name: "Ritalina (Metilfenidato IR)", dose: "10 mg", onset: 25, peak: 90, duration: 240 },
@@ -57,6 +60,10 @@ export default function BemEstarPage() {
   const [meds, setMeds] = useState([]);
   const [moods, setMoods] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [reminders, setReminders] = useState([]);
+  const [medReminderTime, setMedReminderTime] = useState("08:00");
+  const [waterReminderTime, setWaterReminderTime] = useState("13:00");
+  const [reminderMsg, setReminderMsg] = useState("");
   const [medForm, setMedForm] = useState({
     med_name: "Venvanse (Lisdexanfetamina)",
     dose: "30 mg",
@@ -77,7 +84,25 @@ export default function BemEstarPage() {
   useEffect(() => {
     fetch("/api/tdah/meds").then((r) => r.json()).then((d) => setMeds(d.meds || [])).catch(() => {});
     fetch("/api/tdah/moods").then((r) => r.json()).then((d) => setMoods(d.moods || [])).catch(() => {});
+    setReminders(loadSavedReminders());
   }, []);
+
+  async function toggleWellnessReminder(id, title, body, timeHHMM) {
+    const exists = reminders.some((r) => r.id === id);
+    if (exists) {
+      await removeGentleReminder(id);
+      setReminders(loadSavedReminders());
+      setReminderMsg("🔕 Lembrete desativado.");
+      return;
+    }
+    const res = await scheduleGentleReminder({ id, title, body, timeHHMM });
+    setReminders(loadSavedReminders());
+    setReminderMsg(
+      res.granted
+        ? `🔔 Lembrete ativado todo dia às ${timeHHMM}!`
+        : `🔔 Lembrete salvo para ${timeHHMM} (ative notificações no navegador/app).`
+    );
+  }
 
   async function saveMed(e) {
     e.preventDefault();
@@ -92,6 +117,7 @@ export default function BemEstarPage() {
       if (r.ok && d.med) {
         setMeds((prev) => [d.med, ...prev]);
         setMedForm((f) => ({ ...f, notes: "" }));
+        earnDinoLeaves(8, "Medicação registrada com cuidado!", "calma");
       }
     } catch {}
     setSaving(false);
@@ -116,6 +142,7 @@ export default function BemEstarPage() {
       if (r.ok && d.mood) {
         setMoods((prev) => [d.mood, ...prev]);
         setMoodForm({ emotion: "", quadrant: "calmo", energy: 3, triggers: "", note: "" });
+        earnDinoLeaves(8, "Check-in emocional registrado!", "calma");
       }
     } catch {}
     setSaving(false);
@@ -149,11 +176,19 @@ export default function BemEstarPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: "920px", margin: "0 auto", padding: "24px 18px 48px" }}>
-        <h1 style={{ fontSize: "26px", fontWeight: "900", color: "#1B2D5B", margin: "0 0 6px" }}>💊 Bem-estar, Medicação & Emoções</h1>
-        <p style={{ margin: "0 0 20px", color: "#4b5563", fontSize: "14px" }}>
-          Acompanhe a curva estimada da sua medicação TDAH e registre como você se sente — tudo criptografado (AES-256-GCM).
-        </p>
+      <div style={{ maxWidth: "940px", margin: "0 auto", padding: "32px 22px 68px" }}>
+        <PageIntro
+          badge="💊 Saúde & Emoções · Criptografado LGPD"
+          badgeBg="#f0fdfa"
+          badgeColor="#0f766e"
+          title="Bem-estar, Medicação & Emoções"
+          subtitle="Acompanhe a curva estimada da sua medicação, ative lembretes suaves para não esquecer água/almoço e registre como você se sente."
+          steps={[
+            "Na aba Medicação, toque no seu remédio para ver a curva estimada de foco e prever a queda de energia.",
+            "Ative o lembrete diário de medicação e de beber água/almoçar (muito útil quando o remédio tira a fome).",
+            "Na Roda de Emoções, toque no sentimento atual para criar um histórico privado para levar ao médico ou terapeuta.",
+          ]}
+        />
 
         <div style={{ display: "flex", gap: "10px", marginBottom: "22px", flexWrap: "wrap" }}>
           <button
@@ -205,6 +240,82 @@ export default function BemEstarPage() {
                 </p>
               </div>
             )}
+
+            {/* Card de Lembretes Suaves (Medicação + Água/Almoço) */}
+            <div style={{ background: "white", borderRadius: "20px", border: "1.5px solid #cbd5e1", padding: "20px", marginBottom: "22px" }}>
+              <div style={{ fontWeight: "900", fontSize: "16px", color: "#1B2D5B", marginBottom: "4px" }}>
+                🔔 Lembretes Suaves Diários (Celular & PWA)
+              </div>
+              <p style={{ margin: "0 0 14px", fontSize: "13px", color: "#64748b" }}>
+                Receba avisos gentis sem som assustador — ideal para lembrar do remédio e de comer/beber água durante o efeito.
+              </p>
+              {reminderMsg && (
+                <div style={{ background: "#ecfdf5", color: "#065f46", padding: "9px 12px", borderRadius: "10px", fontSize: "13px", fontWeight: "700", marginBottom: "12px" }}>
+                  {reminderMsg}
+                </div>
+              )}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "12px" }}>
+                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "14px", padding: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                  <div>
+                    <div style={{ fontWeight: "800", fontSize: "14px", color: "#1B2D5B" }}>💊 Lembrete da Dose</div>
+                    <input type="time" value={medReminderTime} onChange={(e) => setMedReminderTime(e.target.value)} style={{ marginTop: "6px", padding: "6px 8px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleWellnessReminder(
+                        "med_daily",
+                        "💊 Hora calma da medicação — CAA Neuro",
+                        `Lembrete gentil de ${medForm.med_name}. Beba um copo de água junto!`,
+                        medReminderTime
+                      )
+                    }
+                    style={{
+                      padding: "9px 14px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: reminders.some((r) => r.id === "med_daily") ? "#0d9488" : "#1B2D5B",
+                      color: "white",
+                      fontWeight: "800",
+                      fontSize: "12.5px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {reminders.some((r) => r.id === "med_daily") ? "✓ Ativo" : "🔔 Ativar"}
+                  </button>
+                </div>
+
+                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "14px", padding: "14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                  <div>
+                    <div style={{ fontWeight: "800", fontSize: "14px", color: "#1B2D5B" }}>💧 Beber Água & Comer</div>
+                    <input type="time" value={waterReminderTime} onChange={(e) => setWaterReminderTime(e.target.value)} style={{ marginTop: "6px", padding: "6px 8px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleWellnessReminder(
+                        "water_meal_daily",
+                        "💧 Pausa para água e comer — CAA Neuro",
+                        "Seu cérebro precisa de combustível! Beba água ou faça um lanchinho leve.",
+                        waterReminderTime
+                      )
+                    }
+                    style={{
+                      padding: "9px 14px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: reminders.some((r) => r.id === "water_meal_daily") ? "#0d9488" : "#C76B4A",
+                      color: "white",
+                      fontWeight: "800",
+                      fontSize: "12.5px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {reminders.some((r) => r.id === "water_meal_daily") ? "✓ Ativo" : "🔔 Ativar"}
+                  </button>
+                </div>
+              </div>
+            </div>
 
             <form onSubmit={saveMed} style={{ background: "white", borderRadius: "18px", border: "1px solid #e5e7eb", padding: "20px", marginBottom: "20px" }}>
               <h3 style={{ margin: "0 0 12px", fontSize: "16px", fontWeight: "800", color: "#1B2D5B" }}>+ Registrar dose tomada</h3>

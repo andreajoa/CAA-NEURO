@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
 
 import { useEffect, useRef, useState } from "react";
 import DwellButton from "../components/DwellButton";
@@ -13,6 +15,8 @@ import {
   loadCardVoice,
   deleteCardVoice,
 } from "../../lib/offlineStore";
+import { conjugateCaaOffline } from "../../lib/caaGrammar";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
 
 const QUICK_FIRE_BY_PROFILE = {
   infantil: [
@@ -669,8 +673,56 @@ saveBoardCache(boardCacheKey, enriched);
   const [darkMode, setDarkMode] = useState(false);
   const [mobileTab, setMobileTab] = useState("prancha");
   const [showMobileTools, setShowMobileTools] = useState(false);
+  const [showBoardSettings, setShowBoardSettings] = useState(false);
+  const [showClinicSession, setShowClinicSession] = useState(false);
+  const [naturalSpeech, setNaturalSpeech] = useState(true);
+  const [naturalPreview, setNaturalPreview] = useState("");
+  const [conjugating, setConjugating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [imagePickerError, setImagePickerError] = useState("");
+
+  useEffect(() => {
+    if (!phrase.length) setNaturalPreview("");
+  }, [phrase.length]);
+
+  async function speakNaturalPhrase() {
+    if (!phrase.length) return;
+    let textToSpeak = phrase.join(" ");
+
+    if (naturalSpeech && phrase.length > 1) {
+      const offlineText = conjugateCaaOffline(phrase);
+      textToSpeak = offlineText;
+      setNaturalPreview(offlineText);
+
+      if (typeof navigator !== "undefined" && navigator.onLine) {
+        setConjugating(true);
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2800);
+          const res = await fetch("/api/caa-conjugate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ words: phrase, lang: ttsLang, profile }),
+            signal: ctrl.signal,
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.phrase) {
+              textToSpeak = data.phrase;
+              setNaturalPreview(data.phrase);
+            }
+          }
+        } catch {}
+        setConjugating(false);
+      }
+    } else {
+      setNaturalPreview("");
+    }
+
+    speak(textToSpeak);
+    earnDinoLeaves(5, "Frase falada na Prancha CAA!", "voz");
+  }
 
   // Aplicar tema escuro no <html>
   useEffect(() => {
@@ -1079,25 +1131,163 @@ saveBoardCache(boardCacheKey, enriched);
           <button onClick={()=>setFromPranchoteca(false)} style={{background:"none",border:"none",color:"#6b7280",cursor:"pointer",fontSize:"18px",lineHeight:1}}>×</button>
         </div>
       )}
-      <header className="caa-header">
-        <div>
-          <div className="caa-kicker">CAA Neuro · Prancha de Comunicação</div>
-          <div className="appTopBar">
-            <h1>Prancha de Comunicação Acessível</h1>
+      <PageIntro
+        badge="🧩 Comunicação Alternativa (CAA)"
+        badgeBg="#eff6ff"
+        badgeColor="#1d4ed8"
+        title="Prancha de Comunicação"
+        subtitle="Toque nos cartões abaixo para montar sua frase e clique em Falar. Tudo funciona mesmo sem internet."
+        steps={[
+          "Toque nos cartões grandes para juntar palavras na barra de frase lá em cima.",
+          "Clique em 🔊 Falar frase — com 'Frase natural' ligado, a IA conjuga o verbo naturalmente.",
+          "Use 🔒 Modo Paciente para travar a tela com PIN para a criança ou ⚙️ Ajustes para trocar idade, voz e cores.",
+        ]}
+        rightAction={
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+            <Link
+              href="/paciente"
+              style={{ fontSize: "13px", color: "white", background: "#1B2D5B", textDecoration: "none", padding: "9px 14px", borderRadius: "12px", fontWeight: "800", whiteSpace: "nowrap" }}
+            >
+              🔒 Modo Paciente
+            </Link>
+            <button
+              type="button"
+              onClick={() => setEditMode(!editMode)}
+              style={{ padding: "9px 14px", borderRadius: "12px", border: "1.5px solid #cbd5e1", background: editMode ? "#C76B4A" : "white", color: editMode ? "white" : "#1B2D5B", fontWeight: "800", fontSize: "13px", cursor: "pointer" }}
+            >
+              {editMode ? "✓ Sair da edição" : "✏️ Editar cards"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowBoardSettings((v) => !v)}
+              aria-expanded={showBoardSettings}
+              style={{ padding: "9px 14px", borderRadius: "12px", border: "1.5px solid #cbd5e1", background: showBoardSettings ? "#f0f9ff" : "white", color: showBoardSettings ? "#0369a1" : "#1B2D5B", fontWeight: "800", fontSize: "13px", cursor: "pointer" }}
+            >
+              {showBoardSettings ? "✕ Fechar ajustes" : "⚙️ Ajustes da prancha"}
+            </button>
           </div>
-          <p>Toque nos cartões para formar frases em voz alta. Escolha a faixa etária acima e personalize como quiser.</p>
-        </div>
-        <div className="caa-top-actions">
-          <button onClick={()=>setEditMode(!editMode)}>{editMode?"✓ Sair da edição":"✏️ Editar prancha"}</button>
-          <button onClick={()=>setShowColorLegend(v=>!v)}>🎨 Cores</button>
-          <button onClick={resetBoard}>Resetar</button>
-          <a href="/paciente" style={{fontSize:"13px",color:"white",background:"#1B2D5B",textDecoration:"none",padding:"7px 14px",borderRadius:"8px",fontWeight:"700",whiteSpace:"nowrap"}}>🔒 Modo Paciente</a>
-          <a href="/pranchoteca" style={{fontSize:"13px",color:"#C76B4A",textDecoration:"none",border:"1px solid #C76B4A",padding:"7px 14px",borderRadius:"8px",fontWeight:"700",whiteSpace:"nowrap"}}>📋 Pranchoteca</a>
-        </div>
-      </header>
+        }
+      />
+
+      {showBoardSettings && (
+        <section
+          style={{
+            background: "white",
+            border: "1.5px solid #e2e8f0",
+            borderRadius: "20px",
+            padding: "20px",
+            marginBottom: "22px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+            boxShadow: "0 8px 24px rgba(27,45,91,0.05)",
+          }}
+        >
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px" }}>
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#475569", marginBottom: "6px" }}>Perfil / Faixa etária</label>
+              <select value={profile} onChange={(e) => setProfile(e.target.value)} style={{ width: "100%", padding: "9px 12px", borderRadius: "10px", border: "1.5px solid #cbd5e1", fontSize: "13.5px", fontWeight: "700", background: "white" }}>
+                {profiles.map((p) => <option key={p.id} value={p.id}>{p.icon} {p.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#475569", marginBottom: "6px" }}>Prancha / Nível</label>
+              <select value={level} onChange={(e) => setLevel(e.target.value)} style={{ width: "100%", padding: "9px 12px", borderRadius: "10px", border: "1.5px solid #cbd5e1", fontSize: "13.5px", fontWeight: "700", background: "white" }}>
+                {getLevels(profile).map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#475569", marginBottom: "6px" }}>Idioma & Voz</label>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <select value={ttsLang} onChange={(e) => setTtsLang(e.target.value)} style={{ flex: 1, padding: "9px 8px", borderRadius: "10px", border: "1.5px solid #cbd5e1", fontSize: "13px", background: "white" }}>
+                  <option value="pt-BR">🇧🇷 PT-BR</option>
+                  <option value="pt-PT">🇵🇹 PT-PT</option>
+                  <option value="en-US">🇺🇸 EN</option>
+                  <option value="es-ES">🇪🇸 ES</option>
+                  <option value="fr-FR">🇫🇷 FR</option>
+                  <option value="de-DE">🇩🇪 DE</option>
+                </select>
+                <select value={ttsGender} onChange={(e) => setTtsGender(e.target.value)} title="Gênero da voz" style={{ flex: 1, padding: "9px 8px", borderRadius: "10px", border: "1.5px solid #cbd5e1", fontSize: "13px", background: "white" }}>
+                  <option value="NEUTRAL">🔊 Padrão</option>
+                  <option value="FEMALE">👩 Feminina</option>
+                  <option value="MALE">👨 Masculina</option>
+                  <option value="CHILD">🧒 Criança</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: "800", color: "#475569", marginBottom: "6px" }}>Velocidade & Toque</label>
+              <div style={{ display: "flex", gap: "6px" }}>
+                <select value={ttsRate} onChange={(e) => setTtsRate(Number(e.target.value))} style={{ flex: 1, padding: "9px 8px", borderRadius: "10px", border: "1.5px solid #cbd5e1", fontSize: "13px", background: "white" }}>
+                  <option value={0.7}>🐢 Lenta</option>
+                  <option value={0.9}>▶️ Normal</option>
+                  <option value={1.1}>⏩ Rápida</option>
+                </select>
+                <select value={dwellMs} onChange={(e) => setDwellMs(Number(e.target.value))} title="Dwell time" style={{ flex: 1, padding: "9px 8px", borderRadius: "10px", border: "1.5px solid #cbd5e1", fontSize: "13px", background: "white" }}>
+                  <option value={0}>👆 Toque</option>
+                  <option value={800}>⏱ 0.8s</option>
+                  <option value={1500}>⏱ 1.5s</option>
+                  <option value={2500}>⏱ 2.5s</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", paddingTop: "10px", borderTop: "1px solid #f1f5f9" }}>
+            <button type="button" onClick={addCard} style={{ background: "#1B2D5B", color: "white", border: "none", borderRadius: "10px", padding: "8px 14px", fontWeight: "800", fontSize: "13px", cursor: "pointer" }}>
+              + Novo card
+            </button>
+            <button type="button" onClick={() => setShowQuickFires((q) => !q)} style={{ background: showQuickFires ? "#C76B4A" : "#f8fafc", color: showQuickFires ? "white" : "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              ⚡ Frases rápidas
+            </button>
+            <button type="button" onClick={() => setShowColorLegend((v) => !v)} style={{ background: "#f8fafc", color: "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              🎨 Legenda de cores
+            </button>
+            <button type="button" onClick={() => setShowAccessibility(true)} style={{ background: "#f8fafc", color: "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              ♿ Acessibilidade
+            </button>
+            <button type="button" onClick={() => setDarkMode((d) => !d)} style={{ background: "#f8fafc", color: "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              {darkMode ? "☀️ Tema claro" : "🌙 Tema escuro"}
+            </button>
+            <button type="button" onClick={() => setShowClinicSession((v) => !v)} style={{ background: showClinicSession ? "#1B2D5B" : "#f8fafc", color: showClinicSession ? "white" : "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              🩺 Sessão clínica
+            </button>
+            <Link href="/pranchoteca" style={{ background: "#f8fafc", color: "#C76B4A", border: "1px solid #f5d0c5", textDecoration: "none", borderRadius: "10px", padding: "8px 14px", fontWeight: "800", fontSize: "13px" }}>
+              📋 Pranchoteca
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch("/api/export-board", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cards: cards.filter((c) => !c.empty), title: patientName || "Prancha CAA", cols: 5 }) });
+                const html = await res.text();
+                const w = window.open("", "_blank");
+                w.document.write(html);
+                w.document.close();
+              }}
+              style={{ background: "#f8fafc", color: "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}
+            >
+              🖨️ Imprimir PDF
+            </button>
+            <button type="button" onClick={shareBoard} disabled={sharing} style={{ background: "#f8fafc", color: "#334155", border: "1px solid #cbd5e1", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              {sharing ? "Gerando..." : "🔗 Compartilhar"}
+            </button>
+            <button type="button" onClick={resetBoard} style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: "10px", padding: "8px 14px", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}>
+              ↺ Resetar prancha
+            </button>
+          </div>
+
+          {shareUrl && (
+            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: "12px", padding: "10px 14px", fontSize: "13px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <span style={{ color: "#065f46", fontWeight: "700" }}>✅ Link copiado!</span>
+              <a href={shareUrl} target="_blank" rel="noopener noreferrer" style={{ color: "#C76B4A", wordBreak: "break-all" }}>{shareUrl}</a>
+              <button type="button" onClick={() => setShareUrl(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b", fontSize: "16px" }}>✕</button>
+            </div>
+          )}
+        </section>
+      )}
 
       {showColorLegend && (
-        <div style={{ background: "white", border: "1px solid #e5e7eb", borderRadius: "14px", padding: "12px 16px", marginBottom: "14px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", fontSize: "12px" }}>
+        <div style={{ background: "white", border: "1px solid #e5e7eb", borderRadius: "14px", padding: "12px 16px", marginBottom: "18px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", fontSize: "12px" }}>
           <strong style={{ color: "#1B2D5B", marginRight: "4px" }}>Código de cores (Fitzgerald Key):</strong>
           {[
             ["Essenciais", "#eab308"],
@@ -1116,149 +1306,102 @@ saveBoardCache(boardCacheKey, enriched);
         </div>
       )}
 
-      {isMobile ? (
-        <section className="caa-mobile-filters">
-          <div className="caa-mobile-filter">
-            <label>Perfil</label>
-            <select value={profile} onChange={e=>setProfile(e.target.value)}>
-              {profiles.map(p => <option key={p.id} value={p.id}>{p.icon} {p.label}</option>)}
-            </select>
-          </div>
-        </section>
-      ) : (
-        <section className="caa-tabs">
-          {profiles.map(p => (
-            <button key={p.id} onClick={()=>setProfile(p.id)} className={profile===p.id?"active":""}>
-              <span>{p.icon}</span>{p.label}
-            </button>
-          ))}
-        </section>
-      )}
-
-      {isMobile ? (
-        <section className="caa-mobile-filters">
-          <div className="caa-mobile-filter">
-            <label>Nível</label>
-            <select value={level} onChange={e=>setLevel(e.target.value)}>
-              {getLevels(profile).map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
-            </select>
-          </div>
-        </section>
-      ) : (
-        <section className="caa-levels">
-          {getLevels(profile).map(l => <button key={l.id} onClick={()=>setLevel(l.id)} className={level===l.id?"active":""}>{l.label}</button>)}
-        </section>
-      )}
-
       <section className="caa-layout">
         <div>
-          <section className="caa-phrase">
-            <div className="caa-phrase-title">Frase atual</div>
-            <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center",margin:"8px 0 10px"}}>
-              <select value={activePatientId} onChange={e=>setActivePatientId(e.target.value)} aria-label="Paciente da sessão" style={{padding:"7px 10px",borderRadius:"8px",border:"1px solid #d1d5db",fontSize:"13px",background:"white"}}>
-                <option value="">Selecione um paciente</option>
-                {patients.map(patient => <option key={patient.id} value={patient.id}>{patient.nome || patient.name}</option>)}
-              </select>
-              <input value={sessionNote} onChange={e=>setSessionNote(e.target.value)} placeholder="Observação breve da sessão" aria-label="Observação da sessão" style={{flex:"1 1 220px",padding:"7px 10px",borderRadius:"8px",border:"1px solid #d1d5db",fontSize:"13px"}} />
-              <button onClick={saveSession} disabled={!activePatientId} style={{padding:"7px 12px",borderRadius:"8px",border:"none",background:activePatientId?"#1B2D5B":"#d1d5db",color:"white",fontWeight:"700",fontSize:"12px",cursor:activePatientId?"pointer":"not-allowed"}}>💾 Salvar sessão</button>
+          <section className="caa-phrase" style={{ padding: "20px", borderRadius: "20px", marginBottom: "22px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "10px" }}>
+              <div className="caa-phrase-title" style={{ margin: 0 }}>
+                💬 Frase atual · <span style={{ fontWeight: "600", color: "#64748b", textTransform: "none" }}>{profiles.find((p) => p.id === profile)?.label} · {getLevels(profile).find((l) => l.id === level)?.label}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNaturalSpeech((v) => !v)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "999px",
+                  border: `1.5px solid ${naturalSpeech ? "#0d9488" : "#cbd5e1"}`,
+                  background: naturalSpeech ? "#ecfdf5" : "#f8fafc",
+                  color: naturalSpeech ? "#0f766e" : "#64748b",
+                  fontSize: "12px",
+                  fontWeight: "800",
+                  cursor: "pointer",
+                }}
+              >
+                {naturalSpeech ? "✨ Frase natural (IA): ON" : "Frase palavra por palavra"}
+              </button>
             </div>
+
+            {showClinicSession && (
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center", margin: "8px 0 12px", padding: "10px", background: "#f8fafc", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
+                <select value={activePatientId} onChange={(e) => setActivePatientId(e.target.value)} aria-label="Paciente da sessão" style={{ padding: "8px 10px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "13px", background: "white" }}>
+                  <option value="">Selecione um paciente</option>
+                  {patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.nome || patient.name}</option>)}
+                </select>
+                <input value={sessionNote} onChange={(e) => setSessionNote(e.target.value)} placeholder="Observação breve da sessão" aria-label="Observação da sessão" style={{ flex: "1 1 200px", padding: "8px 10px", borderRadius: "8px", border: "1px solid #d1d5db", fontSize: "13px" }} />
+                <button type="button" onClick={saveSession} disabled={!activePatientId} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", background: activePatientId ? "#1B2D5B" : "#d1d5db", color: "white", fontWeight: "700", fontSize: "12px", cursor: activePatientId ? "pointer" : "not-allowed" }}>💾 Salvar sessão</button>
+              </div>
+            )}
+
             <div className="caa-words">
-              {phrase.map((w,i)=><span key={i}>{w}</span>)}
-              {!phrase.length && <em>Toque nos cards para montar uma frase.</em>}
+              {phrase.map((w, i) => <span key={i}>{w}</span>)}
+              {!phrase.length && <em>Toque nos cartões abaixo para montar sua frase.</em>}
             </div>
+
+            {naturalPreview && phrase.length > 1 && (
+              <div style={{ marginTop: "8px", marginBottom: "8px", padding: "8px 12px", borderRadius: "10px", background: "#ecfdf5", border: "1px solid #a7f3d0", fontSize: "14px", color: "#065f46", fontWeight: "700" }}>
+                ✨ Falado naturalmente: “{naturalPreview}”
+              </div>
+            )}
+
             {nextSuggestions.length > 0 && (
-              <div style={{display:"flex",gap:"6px",flexWrap:"wrap",padding:"8px 0 4px",borderBottom:"1px solid #e5e7eb",marginBottom:"4px"}}>
-                <span style={{fontSize:"11px",color:"#9ca3af",alignSelf:"center",marginRight:"2px"}}>💡 Próximo:</span>
-                {nextSuggestions.map((s,i) => (
-                  <button key={i} onClick={()=>{speak(s);setPhrase(p=>[...p,s]);}}
-                    style={{background:"#eff6ff",border:"1px solid #bfdbfe",color:"#2563eb",padding:"4px 10px",borderRadius:"20px",fontSize:"12px",fontWeight:"700",cursor:"pointer"}}>
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", padding: "8px 0 4px", borderBottom: "1px solid #e5e7eb", marginBottom: "8px" }}>
+                <span style={{ fontSize: "11px", color: "#9ca3af", alignSelf: "center", marginRight: "2px" }}>💡 Próximo:</span>
+                {nextSuggestions.map((s, i) => (
+                  <button
+                    key={i}
+                    onClick={() => { speak(s); setPhrase((p) => [...p, s]); }}
+                    style={{ background: "#eff6ff", border: "1px solid #bfdbfe", color: "#2563eb", padding: "4px 10px", borderRadius: "20px", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
+                  >
                     {s}
                   </button>
                 ))}
               </div>
             )}
+
             {showQuickFires && (
-              <div style={{background:"#faf5ff",border:"1px solid #e9d5ff",borderRadius:"10px",padding:"10px",marginBottom:"8px"}}>
-                <div style={{fontSize:"12px",fontWeight:"700",color:"#C76B4A",marginBottom:"8px"}}>⚡ QuickFires — frases rápidas</div>
-                <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
+              <div style={{ background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: "12px", padding: "12px", marginBottom: "10px" }}>
+                <div style={{ fontSize: "12px", fontWeight: "800", color: "#C76B4A", marginBottom: "8px" }}>⚡ Frases rápidas (1 toque)</div>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                   {quickFirePhrases.map((f, i) => (
-                    <button key={i} onClick={()=>{speak(f);setPhrase(p=>[...p,...f.split(" ")]);}}
-                      style={{background:"white",border:"1px solid #e9d5ff",color:"#374151",padding:"6px 12px",borderRadius:"20px",fontSize:"13px",cursor:"pointer",fontWeight:"600"}}>
+                    <button
+                      key={i}
+                      onClick={() => { speak(f); setPhrase((p) => [...p, ...f.split(" ")]); }}
+                      style={{ background: "white", border: "1px solid #fed7aa", color: "#374151", padding: "6px 12px", borderRadius: "20px", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}
+                    >
                       {f}
                     </button>
                   ))}
                 </div>
               </div>
             )}
-            <div className="caa-buttons">
-              <button className="green" onClick={()=>speak(phrase.join(" "))}>🔊 Falar frase</button>
-              <button className="yellow" onClick={()=>setPhrase(p=>p.slice(0,-1))}>Desfazer</button>
-              <select value={ttsLang} onChange={e=>setTtsLang(e.target.value)} style={{padding:"6px 10px",borderRadius:"8px",border:"1px solid #e5e7eb",fontSize:"13px",cursor:"pointer"}}>
-                <option value="pt-BR">🇧🇷 PT-BR</option>
-                <option value="pt-PT">🇵🇹 PT-PT</option>
-                <option value="en-US">🇺🇸 EN</option>
-                <option value="es-ES">🇪🇸 ES</option>
-                <option value="fr-FR">🇫🇷 FR</option>
-                <option value="de-DE">🇩🇪 DE</option>
-              </select>
-              <select value={ttsGender} onChange={e=>setTtsGender(e.target.value)} title="Gênero da voz" style={{padding:"6px 8px",borderRadius:"8px",border:"1px solid #e5e7eb",fontSize:"13px",cursor:"pointer",background:"white"}}>
-                <option value="NEUTRAL">🔊 Voz</option>
-                <option value="FEMALE">👩 Feminina</option>
-                <option value="MALE">👨 Masculina</option>
-                <option value="CHILD">🧒 Criança</option>
-              </select>
-              <select value={ttsRate} onChange={e=>setTtsRate(Number(e.target.value))} title="Velocidade da voz" aria-label="Velocidade da voz" style={{padding:"6px 8px",borderRadius:"8px",border:"1px solid #e5e7eb",fontSize:"13px",cursor:"pointer",background:"white"}}>
-                <option value={0.7}>🐢 Lenta</option>
-                <option value={0.9}>▶️ Normal</option>
-                <option value={1.1}>⏩ Rápida</option>
-              </select>
-              <button onClick={()=>setShowMobileTools(v=>!v)} style={{background:showMobileTools?"#1B2D5B":"#F5EDE8",color:showMobileTools?"white":"#C76B4A",border:"none",borderRadius:"8px",padding:"6px 12px",fontSize:"13px",fontWeight:"700",cursor:"pointer"}}>
-                {showMobileTools ? "Menos opções" : "Mais opções"}
-              </button>
 
-              {showMobileTools && (
-                <>
-                  <button onClick={()=>setPhrase([])}>Limpar</button>
-                  <button onClick={()=>setShowQuickFires(q=>!q)} style={{background:showQuickFires?"#C76B4A":"#F5EDE8",color:showQuickFires?"white":"#C76B4A",border:"none",borderRadius:"8px",padding:"6px 12px",fontSize:"13px",fontWeight:"700",cursor:"pointer"}}>
-                    ⚡ QuickFires
-                  </button>
-                  <select value={dwellMs} onChange={e=>setDwellMs(Number(e.target.value))} title="Dwell time — seleção por tempo de toque" style={{padding:"6px 8px",borderRadius:"8px",border:"1px solid #e5e7eb",fontSize:"13px",cursor:"pointer",background:"white"}}>
-                    <option value={0}>👆 Toque</option>
-                    <option value={800}>⏱ 0.8s</option>
-                    <option value={1500}>⏱ 1.5s</option>
-                    <option value={2500}>⏱ 2.5s</option>
-                    <option value={4000}>⏱ 4.0s</option>
-                  </select>
-                  <button onClick={()=>setDarkMode(d=>!d)} title="Alternar modo escuro" style={{background:darkMode?"#1B2D5B":"#F5EDE8",color:darkMode?"white":"#C76B4A",border:"none",borderRadius:"8px",padding:"6px 12px",fontSize:"15px",cursor:"pointer"}}>
-                    {darkMode?"☀️":"🌙"}
-                  </button>
-                  <button onClick={()=>setShowAccessibility(true)} title="Acessibilidade adaptativa"
-                    style={{background:diagnostico!=="padrao"?"#1B2D5B":"#F5EDE8",color:diagnostico!=="padrao"?"white":"#C76B4A",border:"none",borderRadius:"8px",padding:"6px 12px",fontSize:"15px",cursor:"pointer",fontWeight:diagnostico!=="padrao"?"700":"400"}}>
-                    ♿{diagnostico!=="padrao"?` ${DIAGNOSTICO_PROFILES[diagnostico]?.icon}`:""}
-                  </button>
-                  <button onClick={async()=>{
-                    const res = await fetch("/api/export-board",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cards:cards.filter(c=>!c.empty),title:patientName||"Prancha CAA",cols:5})});
-                    const html = await res.text();
-                    const w = window.open("","_blank");
-                    w.document.write(html);
-                    w.document.close();
-                  }} style={{background:"#F5EDE8",color:"#C76B4A",border:"none",borderRadius:"8px",padding:"6px 12px",fontSize:"13px",fontWeight:"700",cursor:"pointer"}}>
-                    🖨️ Imprimir
-                  </button>
-                  <button className="dark" onClick={addCard}>+ Novo card</button>
-                  <button onClick={()=>window.location.href="/pranchoteca"} style={{background:"#1B2D5B",color:"white",border:"none",padding:"8px 16px",borderRadius:"8px",cursor:"pointer",fontWeight:"700",fontSize:"13px"}}>📋 Pranchoteca</button>
-                  <button onClick={shareBoard} disabled={sharing} style={{background:"#B05E50",color:"white",border:"none",padding:"8px 16px",borderRadius:"8px",cursor:"pointer",fontWeight:"600",fontSize:"13px"}}>
-                    {sharing ? "..." : "🔗 Compartilhar"}
-                  </button>
-                  {shareUrl && (
-                    <div style={{background:"#f0fdf4",border:"1px solid #C76B4A",borderRadius:"10px",padding:"10px 14px",fontSize:"13px",display:"flex",alignItems:"center",gap:"10px",flexWrap:"wrap",width:"100%",marginTop:"6px"}}>
-                      <span style={{color:"#065f46",fontWeight:"600"}}>✅ Link copiado!</span>
-                      <a href={shareUrl} target="_blank" rel="noopener noreferrer" style={{color:"#C76B4A",wordBreak:"break-all"}}>{shareUrl}</a>
-                      <button onClick={()=>setShareUrl(null)} style={{background:"none",border:"none",cursor:"pointer",color:"#9ca3af",fontSize:"16px"}}>✕</button>
-                    </div>
-                  )}
-                </>
-              )}
+            <div className="caa-buttons" style={{ gap: "10px", marginTop: "10px" }}>
+              <button className="green" onClick={speakNaturalPhrase} disabled={conjugating} style={{ padding: "11px 20px", fontSize: "14.5px", fontWeight: "800", borderRadius: "12px" }}>
+                {conjugating ? "✨ Conjugando..." : "🔊 Falar frase"}
+              </button>
+              <button className="yellow" onClick={() => setPhrase((p) => p.slice(0, -1))} style={{ padding: "11px 16px", borderRadius: "12px" }}>
+                ⌫ Desfazer
+              </button>
+              <button onClick={() => { setPhrase([]); setNaturalPreview(""); }} style={{ padding: "11px 16px", borderRadius: "12px", background: "#f1f5f9", color: "#475569", border: "none", fontWeight: "700", cursor: "pointer" }}>
+                Limpar
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowQuickFires((q) => !q)}
+                style={{ padding: "11px 14px", borderRadius: "12px", background: showQuickFires ? "#C76B4A" : "#fff5f2", color: showQuickFires ? "white" : "#C76B4A", border: "none", fontWeight: "700", fontSize: "13px", cursor: "pointer" }}
+              >
+                ⚡ Frases rápidas
+              </button>
             </div>
           </section>
 

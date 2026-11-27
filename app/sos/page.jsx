@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
 
 const CRISIS_PHRASES = [
   "Estou em sobrecarga sensorial e não consigo falar agora. Por favor, fale baixo e me dê alguns minutos.",
@@ -16,6 +18,7 @@ export default function SosPage() {
   const [selectedCard, setSelectedCard] = useState(CRISIS_PHRASES[0]);
   const [customCard, setCustomCard] = useState("");
   const [fullscreenCard, setFullscreenCard] = useState(false);
+  const [calmRewarded, setCalmRewarded] = useState(false);
   const canvasRef = useRef(null);
 
   const phases = [
@@ -120,11 +123,42 @@ export default function SosPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: "880px", margin: "0 auto", padding: "24px 18px 48px" }}>
-        <h1 style={{ fontSize: "26px", fontWeight: "900", color: "#1B2D5B", margin: "0 0 6px" }}>🆘 SOS Calma & Sobrecarga</h1>
-        <p style={{ margin: "0 0 20px", color: "#4b5563", fontSize: "14px" }}>
-          Espaço seguro para momentos de ansiedade, meltdown, shutdown ou sobrecarga sensorial. Sem pressa.
-        </p>
+      <div style={{ maxWidth: "900px", margin: "0 auto", padding: "32px 22px 68px" }}>
+        <PageIntro
+          badge="🆘 Espaço Seguro · Offline"
+          badgeBg="#fef2f2"
+          badgeColor="#b91c1c"
+          title="SOS Calma & Sobrecarga"
+          subtitle="Para momentos de ansiedade, meltdown, shutdown ou sobrecarga sensorial. Respire sem pressa — ninguém vai te apressar aqui."
+          steps={[
+            "Use Respirar (4-4-6) acompanhando o círculo suave na tela.",
+            "Se preferir estímulo visual calmo, abra a Tela Sensorial e toque devagar.",
+            "Se não conseguir falar agora, abra Cartão Não-Verbal em tela cheia para mostrar a alguém.",
+          ]}
+          rightAction={
+            <button
+              type="button"
+              onClick={() => {
+                if (!calmRewarded) {
+                  earnDinoLeaves(8, "Fez uma pausa de calma no SOS!", "calma");
+                  setCalmRewarded(true);
+                }
+              }}
+              style={{
+                padding: "9px 14px",
+                borderRadius: "12px",
+                border: "none",
+                background: calmRewarded ? "#16a34a" : "#0d9488",
+                color: "white",
+                fontWeight: "800",
+                fontSize: "13px",
+                cursor: "pointer",
+              }}
+            >
+              {calmRewarded ? "✓ +8 🌿 dados ao Dino!" : "💚 Respirei (+8 🌿 pro Dino)"}
+            </button>
+          }
+        />
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "22px" }}>
           {[

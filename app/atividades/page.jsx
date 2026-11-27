@@ -1,9 +1,11 @@
 "use client";
 import React from "react";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
 
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -188,7 +190,8 @@ export default function Atividades() {
             patient_id: selectedPatient ? Number(selectedPatient) : null,
           }),
         });
-        setSavedNotice("✅ Resultado salvo no histórico!");
+        earnDinoLeaves(12, "Atividade terapêutica concluída!", "voz");
+        setSavedNotice("✅ Resultado salvo no histórico! (+12 🌿 pro seu Dino)");
         setTimeout(() => setSavedNotice(""), 3000);
       } catch {}
     },
@@ -243,11 +246,19 @@ function Menu({ setMode, router, total, patients, selectedPatient, setSelectedPa
 
   return (
     <AppShell>
-      <div style={{maxWidth:"780px",margin:"0 auto",padding:"32px 20px",fontFamily:"system-ui,sans-serif"}}>
-        <div style={{textAlign:"center",marginBottom:"28px"}}>
-          <h1 style={{fontSize:"28px",fontWeight:"900",color:"#1B2D5B",margin:"0 0 8px"}}>🎯 Atividades Terapêuticas</h1>
-          <p style={{color:"#6b7280",fontSize:"15px",margin:0}}>{total} cards disponíveis · Pontuações salvas automaticamente no prontuário</p>
-        </div>
+      <div style={{maxWidth:"840px",margin:"0 auto",padding:"32px 22px 68px",fontFamily:"system-ui,sans-serif"}}>
+        <PageIntro
+          badge="🎯 Jogos Terapêuticos · Sem Anúncios"
+          badgeBg="#eff6ff"
+          badgeColor="#1d4ed8"
+          title="Atividades Terapêuticas"
+          subtitle={`${total} cartões disponíveis — as pontuações salvam automaticamente no histórico e dão +12 Folhinhas 🌿 para o seu Dino!`}
+          steps={[
+            "Escolha um dos 5 jogos calmos abaixo (Associação, Pareamento, Sequência, Completar ou Categorizar).",
+            "Se for terapeuta ou escola, vincule ao paciente acima para alimentar o gráfico de evolução clínica.",
+            "Cada jogo finalizado evolui o atributo Voz do Dino automaticamente!",
+          ]}
+        />
 
         {patients?.length > 0 && (
           <div style={{background:"white",border:"1px solid #e5e7eb",borderRadius:"14px",padding:"14px 16px",marginBottom:"20px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"10px"}}>

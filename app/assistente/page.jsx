@@ -2,7 +2,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
 import { loadUserModePrefsSync } from "../../lib/offlineStore";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
 
 const TABS = [
   { id: "breakdown", icon: "🪄", title: "Destravar Tarefa", desc: "Quebra uma tarefa difícil em micro-passos fáceis de começar." },
@@ -89,6 +91,7 @@ export default function AssistentePage() {
       } else {
         setOutput(d.result);
         setMeta({ provider: d.provider, model: d.model, remaining: d.quota_remaining });
+        earnDinoLeaves(6, "Usou o Assistente Neuro IA!", "ritmo");
       }
     } catch {
       setError("Erro de conexão ao consultar o Assistente IA.");
@@ -154,26 +157,32 @@ export default function AssistentePage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: "880px", margin: "0 auto", padding: "24px 18px 48px" }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", marginBottom: "20px" }}>
-          <div>
-            <h1 style={{ fontSize: "26px", fontWeight: "900", color: "#1B2D5B", margin: "0 0 6px" }}>✨ Assistente Neuro IA</h1>
-            <p style={{ margin: 0, color: "#4b5563", fontSize: "14px" }}>
-              Apoio imediato para função executiva, organização e comunicação — movido por Llama 3.3 na nuvem, sem julgamentos.
-            </p>
-          </div>
-          <select
-            value={ageGroup}
-            onChange={(e) => setAgeGroup(e.target.value)}
-            aria-label="Adaptar linguagem para faixa etária"
-            style={{ background: "white", border: "1.5px solid #d1d5db", borderRadius: "10px", padding: "9px 12px", fontSize: "13px", fontWeight: "700", color: "#1B2D5B" }}
-          >
-            <option value="crianca">👶 Linguagem: Criança</option>
-            <option value="adolescente">🎧 Linguagem: Adolescente</option>
-            <option value="adulto">🧑 Linguagem: Adulto</option>
-            <option value="idoso">👴 Linguagem: Idoso</option>
-          </select>
-        </div>
+      <div style={{ maxWidth: "920px", margin: "0 auto", padding: "32px 22px 68px" }}>
+        <PageIntro
+          badge="✨ Inteligência Artificial · Llama 3.3"
+          badgeBg="#fff5f2"
+          badgeColor="#C76B4A"
+          title="Assistente Neuro IA"
+          subtitle="Destrave tarefas difíceis, despeje sua mente por voz, reescreva mensagens sem culpa ou entenda o tom de uma conversa."
+          steps={[
+            "Escolha 1 das 4 ferramentas nos cartões abaixo (ex: Destravar Tarefa ou Despejo Mental).",
+            "Digite ou toque em 🎙️ Falar com microfone para falar livremente do seu jeito.",
+            "Clique em Gerar agora — depois você pode mandar os passos direto para a sua Rotina Visual!",
+          ]}
+          rightAction={
+            <select
+              value={ageGroup}
+              onChange={(e) => setAgeGroup(e.target.value)}
+              aria-label="Adaptar linguagem para faixa etária"
+              style={{ background: "white", border: "1.5px solid #cbd5e1", borderRadius: "12px", padding: "9px 12px", fontSize: "13px", fontWeight: "700", color: "#1B2D5B" }}
+            >
+              <option value="crianca">👶 Linguagem: Criança</option>
+              <option value="adolescente">🎧 Linguagem: Adolescente</option>
+              <option value="adulto">🧑 Linguagem: Adulto</option>
+              <option value="idoso">👴 Linguagem: Idoso</option>
+            </select>
+          }
+        />
 
         {/* Seletor das 4 Ferramentas */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))", gap: "10px", marginBottom: "20px" }}>

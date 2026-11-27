@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
 
 const MOODS = [
   { id: "calmo", label: "😌 Calmo" },
@@ -89,7 +91,8 @@ export default function DiarioEmergenciaPage() {
         intensity: 3,
         mood: "sobrecarga",
       });
-      setMsg("✅ Registro salvo com criptografia!");
+      setMsg("✅ Registro salvo com criptografia! (+8 🌿 pro seu Dino)");
+      earnDinoLeaves(8, "Registro salvo no Diário ABA!", "calma");
       await loadAll();
     } catch {
       setMsg("❌ Não foi possível salvar agora.");
@@ -142,18 +145,19 @@ export default function DiarioEmergenciaPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: "960px", margin: "0 auto", padding: "28px 20px", fontFamily: "system-ui,sans-serif" }}>
-        <div style={{ marginBottom: "20px" }}>
-          <div style={{ fontSize: "12px", fontWeight: "800", color: "#C76B4A", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            Apoio à Família, Escola & Terapia
-          </div>
-          <h1 style={{ margin: "4px 0 6px", fontSize: "28px", fontWeight: "900", color: "#1B2D5B" }}>
-            Diário Comportamental (ABA) & QR Code de Emergência
-          </h1>
-          <p style={{ margin: 0, color: "#4b5563", fontSize: "15px", lineHeight: 1.5 }}>
-            Anote crises e descobertas em 30 segundos (tudo criptografado) e tenha um QR Code de segurança pronto para pulseira ou crachá.
-          </p>
-        </div>
+      <div style={{ maxWidth: "960px", margin: "0 auto", padding: "32px 22px 68px", fontFamily: "system-ui,sans-serif" }}>
+        <PageIntro
+          badge="📓 Família, Escola & Terapia · LGPD"
+          badgeBg="#fff5f2"
+          badgeColor="#C76B4A"
+          title="Diário ABA & QR Code de Emergência"
+          subtitle="Anote crises e descobertas em 30 segundos (tudo criptografado) e gere um QR Code de segurança pronto para pulseira ou crachá."
+          steps={[
+            "Na aba Diário, preencha o que aconteceu antes, durante e o que ajudou a acalmar.",
+            "Use 'Copiar resumo' para enviar facilmente no WhatsApp do terapeuta, escola ou médico.",
+            "Na aba QR Code de Emergência, gere a ficha escaneável para usar em crachá ou mochila.",
+          ]}
+        />
 
         <div style={{ display: "flex", gap: "8px", marginBottom: "20px", flexWrap: "wrap" }}>
           <button

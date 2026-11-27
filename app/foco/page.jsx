@@ -2,6 +2,9 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
+import DinoCompanionCard from "../components/DinoCompanionCard";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
 
 const PRESETS = [
   { label: "5 min · Só começar", min: 5, color: "#0d9488" },
@@ -65,7 +68,8 @@ function FocoInner() {
         if (prev <= 1) {
           setRunning(false);
           setDoneBanner(true);
-          const earned = Math.max(5, Math.round(totalSec / 60));
+          const earned = Math.max(10, Math.round(totalSec / 60));
+          earnDinoLeaves(earned, `Bloco de foco concluído (+${earned} 🌿)!`, "foco");
           setPoints((p) => {
             const next = p + earned;
             try {
@@ -216,11 +220,19 @@ function FocoInner() {
   const stage = getCompanionStage(points);
 
   return (
-    <div style={{ maxWidth: "900px", margin: "0 auto", padding: "24px 18px 48px" }}>
-      <h1 style={{ fontSize: "26px", fontWeight: "900", color: "#1B2D5B", margin: "0 0 6px" }}>🎧 Foco Calmo & Sons Offline</h1>
-      <p style={{ margin: "0 0 22px", color: "#4b5563", fontSize: "14px" }}>
-        Timer visual contra cegueira temporal + ruído marrom/chuva sem precisar de internet + companheiro sem culpa.
-      </p>
+    <div style={{ maxWidth: "940px", margin: "0 auto", padding: "32px 22px 68px" }}>
+      <PageIntro
+        badge="🎧 Foco Calmo · 100% Offline"
+        badgeBg="#ecfdf5"
+        badgeColor="#0f766e"
+        title="Timer Visual & Sons de Foco"
+        subtitle="Veja o tempo passar sem ansiedade, ligue Ruído Marrom ou Chuva Calma offline e evolua o atributo Foco do seu Dino."
+        steps={[
+          "Escolha um tempo curto (até 5 min já vale!) e opcionalmente escreva o que vai fazer.",
+          "Se sua mente estiver acelerada, ligue o Ruído Marrom ou Chuva Calma ao lado — funciona sem internet.",
+          "Ao terminar o bloco, um toque suave avisa e seu Dino ganha Folhinhas 🌿 + XP de Foco!",
+        ]}
+      />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "18px", alignItems: "start" }}>
         {/* Timer Visual */}
@@ -345,25 +357,8 @@ function FocoInner() {
             </div>
           </div>
 
-          {/* Companheiro Zero-Culpa */}
-          <div style={{ background: "linear-gradient(135deg,#1B2D5B,#263f78)", borderRadius: "20px", padding: "20px", color: "white" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              <div style={{ fontSize: "48px", background: "rgba(255,255,255,0.12)", width: "70px", height: "70px", borderRadius: "18px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                {stage.emoji}
-              </div>
-              <div>
-                <div style={{ fontSize: "11px", fontWeight: "800", letterSpacing: "0.08em", color: "#E8B4A8", textTransform: "uppercase" }}>
-                  COMPANHEIRO ANTI-STREAK (ZERO CULPA)
-                </div>
-                <div style={{ fontSize: "18px", fontWeight: "900", marginTop: "2px" }}>
-                  {stage.name} · {points} min cuidados
-                </div>
-                <p style={{ margin: "6px 0 0", fontSize: "13px", color: "rgba(255,255,255,0.8)", lineHeight: 1.45 }}>
-                  {stage.msg}
-                </p>
-              </div>
-            </div>
-          </div>
+          {/* Companheiro Dino RPG Zero-Culpa */}
+          <DinoCompanionCard compact={true} />
         </div>
       </div>
     </div>

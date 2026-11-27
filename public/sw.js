@@ -1,4 +1,4 @@
-const CACHE = "caa-neuro-v12";
+const CACHE = "caa-neuro-v13";
 
 const CARDS_IMAGES = [
   "/cards/level-1/sim.webp?v=20260521-optimized",
@@ -38,6 +38,8 @@ const STATIC = [
 
 // Rotas seguras para abrir offline (prancha, modo paciente, rotina, foco, sos, diário, emergência)
 const OFFLINE_SHELL_PREFIXES = [
+  "/inicio",
+  "/dino",
   "/app",
   "/paciente",
   "/diario",

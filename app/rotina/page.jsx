@@ -2,7 +2,10 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import AppShell from "../components/AppShell";
+import PageIntro from "../components/PageIntro";
 import { loadUserModePrefsSync } from "../../lib/offlineStore";
+import { earnDinoLeaves } from "../../lib/dinoBuddy";
+import { loadSavedReminders, scheduleGentleReminder, removeGentleReminder } from "../../lib/reminders";
 
 const PERIODS = [
   { id: "manha", icon: "🌅", label: "Manhã", hint: "Começo suave do dia" },
@@ -68,6 +71,7 @@ export default function RotinaPage() {
   const [saving, setSaving] = useState(false);
   const [breakingId, setBreakingId] = useState(null);
   const [toast, setToast] = useState("");
+  const [reminders, setReminders] = useState([]);
   const [form, setForm] = useState({
     title: "",
     period: "manha",
@@ -87,7 +91,33 @@ export default function RotinaPage() {
       if (prefs.age_group === "crianca") setKidsMode(true);
     }
     loadTasks();
+    setReminders(loadSavedReminders());
   }, []);
+
+  async function toggleReminderForTask(task) {
+    const rid = `task_${task.id}`;
+    const exists = reminders.some((r) => r.id === rid);
+    if (exists) {
+      await removeGentleReminder(rid);
+      setReminders(loadSavedReminders());
+      showToast("🔕 Lembrete suave desativado.");
+      return;
+    }
+    const defaultHour = task.period === "manha" ? "08:30" : task.period === "tarde" ? "14:00" : "20:00";
+    const timeHHMM = task.scheduled_time || defaultHour;
+    const res = await scheduleGentleReminder({
+      id: rid,
+      title: `🦕 Hora calma: ${task.title}`,
+      body: "Sem pressa! Um micro-passo já conta para o seu Dino.",
+      timeHHMM,
+    });
+    setReminders(loadSavedReminders());
+    showToast(
+      res.granted
+        ? `🔔 Lembrete suave ativado para ${timeHHMM}!`
+        : `🔔 Salvo para ${timeHHMM} (ative notificações no navegador/celular).`
+    );
+  }
 
   async function loadTasks() {
     setLoading(true);
@@ -155,7 +185,8 @@ export default function RotinaPage() {
     }
 
     if (!wasDone) {
-      showToast(kidsMode ? "⭐ +1 Estrela ganha! Mandou super bem!" : "✨ Feito! Cada passo conta.");
+      earnDinoLeaves(10, `Tarefa concluída: ${task.title}`, "ritmo");
+      showToast(kidsMode ? "⭐ +1 Estrela e +10 🌿 pro Dino! Mandou super bem!" : "✨ Feito! +10 🌿 e +Ritmo para seu Dino.");
     }
 
     await fetch("/api/tdah/tasks", {
@@ -230,49 +261,56 @@ export default function RotinaPage() {
 
   return (
     <AppShell>
-      <div style={{ maxWidth: "960px", margin: "0 auto", padding: "24px 18px 48px" }}>
+      <div style={{ maxWidth: "960px", margin: "0 auto", padding: "32px 22px 68px" }}>
         {toast && (
           <div style={{ position: "fixed", top: "18px", right: "18px", zIndex: 900, background: "#1B2D5B", color: "white", padding: "12px 18px", borderRadius: "12px", fontWeight: "700", fontSize: "13.5px", boxShadow: "0 10px 30px rgba(0,0,0,0.22)" }}>
             {toast}
           </div>
         )}
 
-        {/* Cabeçalho claro e acolhedor */}
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "14px", marginBottom: "22px" }}>
-          <div>
-            <h1 style={{ fontSize: "26px", fontWeight: "900", color: "#1B2D5B", margin: "0 0 6px" }}>
-              {kidsMode ? "⭐ Missões do Dia" : "🗓️ Rotina Visual & Energia"}
-            </h1>
-            <p style={{ margin: 0, color: "#4b5563", fontSize: "14px", lineHeight: 1.5 }}>
-              {kidsMode
-                ? "Complete cada missão no seu ritmo e junte estrelas! Pais podem acompanhar sem pressão."
-                : "Organize seu dia por período, sem culpa. Recorrência grátis, micro-passos com IA e modo 1 tarefa por vez."}
-            </p>
-          </div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <button
-              onClick={() => setKidsMode((k) => !k)}
-              style={{
-                background: kidsMode ? "#fef3c7" : "white",
-                color: kidsMode ? "#92400e" : "#1B2D5B",
-                border: `1.5px solid ${kidsMode ? "#f59e0b" : "#d1d5db"}`,
-                borderRadius: "10px",
-                padding: "10px 14px",
-                fontWeight: "700",
-                fontSize: "13px",
-                cursor: "pointer",
-              }}
-            >
-              {kidsMode ? "⭐ Modo Infantil ON" : "👶 Modo Infantil"}
-            </button>
-            <button
-              onClick={() => setShowAdd((s) => !s)}
-              style={{ background: "#C76B4A", color: "white", border: "none", borderRadius: "10px", padding: "10px 18px", fontWeight: "800", fontSize: "14px", cursor: "pointer" }}
-            >
-              + Nova tarefa
-            </button>
-          </div>
-        </div>
+        <PageIntro
+          badge={kidsMode ? "⭐ Missões Infantis · Sem Pressão" : "🗓️ Rotina Visual · TDAH & TEA"}
+          badgeBg={kidsMode ? "#fef3c7" : "#fff5f2"}
+          badgeColor={kidsMode ? "#92400e" : "#C76B4A"}
+          title={kidsMode ? "Missões do Dia" : "Rotina Visual & Energia"}
+          subtitle={
+            kidsMode
+              ? "Complete cada missão no seu ritmo para ganhar estrelas e alimentar o seu Dino!"
+              : "Escolha sua bateria de energia hoje, ative lembretes suaves e conclua 1 passo por vez — zero culpa."
+          }
+          steps={[
+            "Escolha abaixo como está sua bateria hoje (em dias difíceis, tarefas leves ficam em destaque).",
+            "Toque em + Nova tarefa ou carregue uma rotina sugerida — você pode ativar 🔔 Lembrete suave em qualquer item.",
+            "Se travar em alguma tarefa, clique em 🪄 Passos IA ou 🎯 Focar para ver só 1 tarefa na tela!",
+          ]}
+          rightAction={
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setKidsMode((k) => !k)}
+                style={{
+                  background: kidsMode ? "#fef3c7" : "white",
+                  color: kidsMode ? "#92400e" : "#1B2D5B",
+                  border: `1.5px solid ${kidsMode ? "#f59e0b" : "#cbd5e1"}`,
+                  borderRadius: "12px",
+                  padding: "9px 14px",
+                  fontWeight: "800",
+                  fontSize: "13px",
+                  cursor: "pointer",
+                }}
+              >
+                {kidsMode ? "⭐ Modo Infantil ON" : "👶 Modo Infantil"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAdd((s) => !s)}
+                style={{ background: "#C76B4A", color: "white", border: "none", borderRadius: "12px", padding: "10px 18px", fontWeight: "800", fontSize: "14px", cursor: "pointer" }}
+              >
+                + Nova tarefa
+              </button>
+            </div>
+          }
+        />
 
         {/* Barra de Energia ("Colheres") + Progresso do Dia */}
         <div style={{ background: "white", borderRadius: "18px", border: "1px solid #e5e7eb", padding: "18px", marginBottom: "20px", boxShadow: "0 2px 10px rgba(27,45,91,0.04)" }}>
@@ -510,12 +548,30 @@ export default function RotinaPage() {
 
                             <div style={{ display: "flex", flexDirection: "column", gap: "6px", flexShrink: 0 }}>
                               <button
+                                type="button"
                                 onClick={() => setSuperFocusTask(task)}
                                 style={{ background: "#eef4ff", color: "#1B2D5B", border: "none", borderRadius: "8px", padding: "6px 10px", fontSize: "11.5px", fontWeight: "700", cursor: "pointer" }}
                               >
                                 🎯 Focar
                               </button>
                               <button
+                                type="button"
+                                onClick={() => toggleReminderForTask(task)}
+                                style={{
+                                  background: reminders.some((r) => r.id === `task_${task.id}`) ? "#ecfdf5" : "#f8fafc",
+                                  color: reminders.some((r) => r.id === `task_${task.id}`) ? "#0f766e" : "#475569",
+                                  border: `1px solid ${reminders.some((r) => r.id === `task_${task.id}`) ? "#86efac" : "#e2e8f0"}`,
+                                  borderRadius: "8px",
+                                  padding: "6px 10px",
+                                  fontSize: "11.5px",
+                                  fontWeight: "700",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {reminders.some((r) => r.id === `task_${task.id}`) ? "🔔 Lembrando" : "🔔 Lembrar"}
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => breakdownWithAI(task)}
                                 disabled={breakingId === task.id}
                                 style={{ background: "#fff5f2", color: "#C76B4A", border: "1px solid #f5d0c5", borderRadius: "8px", padding: "6px 10px", fontSize: "11.5px", fontWeight: "700", cursor: "pointer" }}
@@ -523,6 +579,7 @@ export default function RotinaPage() {
                                 {breakingId === task.id ? "⏳ IA..." : "🪄 Passos IA"}
                               </button>
                               <button
+                                type="button"
                                 onClick={() => removeTask(task.id)}
                                 aria-label="Remover tarefa"
                                 style={{ background: "transparent", color: "#9ca3af", border: "none", fontSize: "11px", cursor: "pointer", padding: "4px" }}

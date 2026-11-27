@@ -2,7 +2,7 @@
   "name": "CAA Neuro — Autismo, TDAH e Comunicação",
   "short_name": "CAA Neuro",
   "description": "Plataforma completa de Comunicação Alternativa (CAA), Autismo (TEA), TDAH e neurodivergência para crianças, adolescentes, adultos, famílias e clínicas.",
-  "start_url": "/app",
+  "start_url": "/inicio",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FFF9F4",
