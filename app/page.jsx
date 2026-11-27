@@ -7,6 +7,9 @@ import styles from "./home.module.css";
 export default function AppWelcomeScreen() {
   return (
     <main className={`${styles.appScreen} ${GeistSans.className}`}>
+      <h1 className="sr-only">
+        CAA Neuro — Aplicativo Gratuito para Autismo (TEA), TDAH, AuDHD e Comunicação Alternativa (CAA) no Brasil
+      </h1>
       {/* Logo e nome no canto superior esquerdo — aparência 100% de app */}
       <header className={styles.topBar}>
         <Link href="/" className={styles.brand} aria-label="CAA Neuro">

@@ -4,6 +4,11 @@ const isPublicRoute = createRouteMatcher([
   "/",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  "/autismo-caa(.*)",
+  "/tdah(.*)",
+  "/para-familias(.*)",
+  "/clinicas-e-escolas(.*)",
+  "/institucional(.*)",
   "/recursos(.*)",
   "/para-quem(.*)",
   "/beneficios(.*)",
@@ -16,6 +21,12 @@ const isPublicRoute = createRouteMatcher([
   "/suporte(.*)",
   "/termos(.*)",
   "/emergencia(.*)",
+  "/sitemap.xml",
+  "/robots.txt",
+  "/llms.txt",
+  "/llms-full.txt",
+  "/opengraph-image(.*)",
+  "/twitter-image(.*)",
   "/api/emergency",
   "/api/feedback",
   "/api/testimonials",
@@ -41,6 +52,10 @@ const isPublicRoute = createRouteMatcher([
 const isStatic = createRouteMatcher([
   "/manifest.json",
   "/sw.js",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/llms.txt",
+  "/llms-full.txt",
   "/favicon(.*)",
   "/icon-(.*)",
   "/cards/(.*)",
@@ -50,6 +65,7 @@ const isStatic = createRouteMatcher([
   "/(.*).jpg",
   "/(.*).svg",
   "/(.*).webp",
+  "/(.*).txt",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

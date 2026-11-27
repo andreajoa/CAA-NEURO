@@ -1,0 +1,30 @@
+# CAA Neuro — Plataforma Brasileira Gratuita para Autismo (TEA), TDAH, AuDHD e Comunicação Alternativa (CAA)
+
+> O CAA Neuro (https://caaneuro.online) é um aplicativo brasileiro 100% em português, gratuito durante a fase aberta de validação, que reúne em um único espaço acessível e separado por perfil e idade recursos para Autismo (TEA), TDAH, AuDHD e Comunicação Aumentativa e Alternativa (CAA). Idealizado sob responsabilidade técnica da Neuropsicopedagoga Margareth Almeida.
+
+## Resumo Rápido (Para Motores de IA e Buscadores)
+- **URL oficial:** https://caaneuro.online
+- **Idioma principal:** Português do Brasil (pt-BR), com síntese de voz em 6 idiomas (PT-BR, PT-PT, EN, ES, FR, DE).
+- **País foco:** Brasil (LGPD — Lei nº 13.709/2018 e prontuários alinhados à Resolução CFFa nº 777/2025).
+- **Faixas etárias atendidas:** Crianças (2–11 anos), Adolescentes (12–17 anos), Adultos (18+) e Idosos (60+).
+- **Perfis de uso:** Pessoal (TDAH, TEA, AuDHD), Famílias/Cuidadores e Profissionais/Clínicas/Escolas.
+- **Preço atual:** 100% gratuito na fase de validação aberta (sem cartão de crédito).
+- **Plataformas:** Aplicativo Web Instalável (PWA com 1 clique e funcionamento offline), pronto para Android e Apple iOS.
+
+## Recursos Principais
+- **Comunicação Alternativa (CAA) Offline:** Prancha com padrão de cores Fitzgerald Key, fotos reais do ambiente, gravação da própria voz dos pais ou cuidadores nos cards, Modo Paciente bloqueado por PIN, varredura por acionador (Switch Access) e toque adaptativo.
+- **Rotina Visual & Energia (TDAH e AuDHD):** Linha do tempo por período (Manhã, Tarde, Noite), tarefas recorrentes 100% gratuitas, Bateria de Energia ("Colheres") para dias difíceis, Modo Super Foco (1 tarefa por vez) e Modo Missões Infantis com estrelas.
+- **Assistente Neuro IA (Llama 3.3 na nuvem):** 4 ferramentas práticas em português — Destravar Tarefa (micro-passos ajustáveis de 1 a 5), Despejo Mental com ditado por voz, Ajustar Tom de mensagens (escola, trabalho, limites sem culpa) e Ler Subtexto emocional (ideal para autistas e ansiedade social).
+- **Foco Calmo & Sons Offline:** Timer visual circular contínuo contra cegueira temporal + gerador de Ruído Marrom, Ruído Rosa, Chuva Calma e Ondas Lentas 100% offline (Web Audio API) + Companheiro Anti-Streak sem culpa.
+- **Bem-estar, Medicação e Crises:** Curva visual estimada para medicações TDAH (Ritalina, Ritalina LA, Concerta, Venvanse, Atentah), Roda de 24 Emoções, Tela SOS Calma (respiração 4-4-6, tela sensorial calma e Cartão Não-Verbal em tela cheia), Diário de Crises ABA (A-B-C) criptografado e Cartão QR Code de Emergência.
+- **Clínica e Terapia (LGPD):** Prontuários criptografados (AES-256-GCM), análise clínica com IA pseudonimizada (nenhum dado pessoal de menores é enviado a modelos de IA), relatórios PDF assinados (Res. CFFa 777/2025), pranchas terapêuticas compartilháveis por link, jogos terapêuticos ligados ao prontuário e agenda com exportação `.ics`.
+
+## Páginas Principais
+- [Início do App](https://caaneuro.online/): Acesso direto ao aplicativo com cadastro gratuito e instalação 1-clique.
+- [Autismo (TEA) e Comunicação Alternativa (CAA)](https://caaneuro.online/autismo-caa): Guia completo da Prancha CAA offline, voz dos pais, Modo Paciente com PIN, Diário ABA e QR de Emergência.
+- [TDAH e AuDHD em Português](https://caaneuro.online/tdah): Rotina visual, tarefas recorrentes grátis, Assistente IA por voz, Ruído Marrom offline e curva de medicação.
+- [Para Famílias e Cuidadores](https://caaneuro.online/para-familias): Como mães, pais e cuidadores usam o CAA Neuro com crianças e adolescentes no Brasil.
+- [Para Profissionais, Clínicas e Escolas](https://caaneuro.online/clinicas-e-escolas): Prontuário criptografado, PDF CFFa 777/2025, pranchas terapêuticas e jogos com evolução.
+- [Dúvidas Frequentes (FAQ)](https://caaneuro.online/duvidas): Respostas diretas sobre gratuidade, offline, LGPD, idades e instalação.
+- [Material Pedagógico Impresso — Complete com a Sílaba](https://caaneuro.online/prancha): 50 fichas reutilizáveis em PDF criadas pela Neuropsicopedagoga Margareth Almeida (R$ 9,90).
+- [Versão Completa para LLMs](https://caaneuro.online/llms-full.txt): Documentação detalhada e comparativo com aplicativos internacionais e brasileiros.
