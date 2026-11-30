@@ -28,7 +28,7 @@ function Login({ onOk }) {
         <div className="pn-marca">CAA Neuro</div>
         <h1>Painel do app</h1>
         <p className="pn-muted">Acesso restrito. Digite a senha do painel.</p>
-        <input type="password" autoFocus autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha" aria-label="Senha" />
+        <input type="password" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha" aria-label="Senha" />
         {erro && <p className="pn-erro">{erro}</p>}
         <button disabled={busy || !senha}>{busy ? "Entrando…" : "Entrar"}</button>
       </form>
