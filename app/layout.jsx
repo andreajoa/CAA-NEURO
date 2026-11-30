@@ -2,6 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { ptBR } from "@clerk/localizations";
 import "./globals.css";
 import ErrorTracker from "./providers/ErrorTracker";
+import Analytics from "./providers/Analytics";
 import PwaUpdateBanner from "./components/PwaUpdateBanner";
 import PWABanner from "./components/PWABanner";
 import NativeInit from "./components/NativeInit";
@@ -195,6 +196,7 @@ export default function RootLayout({ children }) {
         </head>
         <body>
           <ErrorTracker />
+          <Analytics />
           <NativeInit />
           <PwaUpdateBanner />
           <PWABanner />
