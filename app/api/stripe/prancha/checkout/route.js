@@ -30,6 +30,9 @@ export async function POST(request) {
       body: new URLSearchParams({
         mode: "payment",
         "ui_mode": "embedded_page",
+        "branding_settings[display_name]": "CAA Neuro",
+        "payment_intent_data[description]": `CAA Neuro — ${PRANCHA_PRODUCT_NAME}`.slice(0, 200),
+        "payment_intent_data[statement_descriptor_suffix]": "CAA NEURO",
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": PRANCHA_CURRENCY,
         "line_items[0][price_data][unit_amount]": String(PRANCHA_PRICE_CENTS),

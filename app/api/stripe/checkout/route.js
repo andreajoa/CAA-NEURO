@@ -36,6 +36,7 @@ export async function POST(request) {
       const session = await stripe.checkout.sessions.create({
         ui_mode: "embedded_page",
         mode: "subscription",
+        branding_settings: { display_name: "CAA Neuro" },
         payment_method_types: ["card"],
         line_items: [{ price: priceId, quantity: 1 }],
         return_url: `${origin}/upgrade/sucesso?session_id={CHECKOUT_SESSION_ID}`,
@@ -51,6 +52,7 @@ export async function POST(request) {
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
+      branding_settings: { display_name: "CAA Neuro" },
       payment_method_types: ["card"],
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${origin}/upgrade/sucesso?session_id={CHECKOUT_SESSION_ID}`,
