@@ -5,12 +5,20 @@ export const runtime = "nodejs";
 // Fontes de pictogramas disponíveis
 async function searchArasaac(q) {
   try {
-    const res = await fetch(
-      `https://api.arasaac.org/v1/pictograms/pt/search/${encodeURIComponent(q)}`,
-      { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) }
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
+    // Português do Brasil primeiro ("banheiro", "ônibus"); Portugal como reserva.
+    let data = [];
+    for (const lang of ["br", "pt"]) {
+      const res = await fetch(
+        `https://api.arasaac.org/v1/pictograms/${lang}/search/${encodeURIComponent(q)}`,
+        { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) }
+      );
+      if (!res.ok) continue;
+      const found = await res.json();
+      if (Array.isArray(found) && found.length) {
+        data = found;
+        break;
+      }
+    }
     return (Array.isArray(data) ? data : []).slice(0, 20).map(item => ({
       id: `arasaac-${item._id}`,
       label: item.keywords?.[0]?.keyword || q,

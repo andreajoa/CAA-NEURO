@@ -58,9 +58,10 @@ async function arasaac(term) {
   const key = term.toLowerCase();
   if (pictoCache.has(key)) return pictoCache.get(key);
   let found = null;
-  for (const kind of ["bestsearch", "search"]) {
+  // "br" = português do Brasil (banheiro, ônibus, suco); "pt" = de Portugal como reserva.
+  for (const [lang, kind] of [["br", "bestsearch"], ["br", "search"], ["pt", "bestsearch"], ["pt", "search"]]) {
     try {
-      const res = await fetch(`https://api.arasaac.org/v1/pictograms/pt/${kind}/${encodeURIComponent(term)}`, {
+      const res = await fetch(`https://api.arasaac.org/v1/pictograms/${lang}/${kind}/${encodeURIComponent(term)}`, {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(5000),
       });
