@@ -49,6 +49,12 @@ export default function PranchaIA() {
   const [editando, setEditando] = useState(false);
   const [tela, setTela] = useState(false);
   const [frase, setFrase] = useState([]);
+  // iPhone/iPad (Safari ou app da App Store) usam o Acesso Guiado; Android usa a fixação de tela.
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    const ua = navigator.userAgent || "";
+    setApple(/iPhone|iPad|iPod/i.test(ua) || window.Capacitor?.getPlatform?.() === "ios");
+  }, []);
   const [printMode, setPrintMode] = useState("a4");
   const [salvas, setSalvas] = useState([]);
   const audioRef = useRef(null);
@@ -341,8 +347,9 @@ export default function PranchaIA() {
           <div>
             <h3>No celular, sem sair do app</h3>
             <p>
-              No app CAA Neuro para Android, o Modo Paciente fixa a prancha na tela: Início e Recentes ficam bloqueados até o
-              responsável digitar o PIN.
+              {apple
+                ? "No iPhone e no iPad, ligue o Acesso Guiado (Ajustes → Acessibilidade) e use o Modo Paciente: a criança fica na prancha e só o responsável sai, com o PIN."
+                : "No app CAA Neuro para Android, o Modo Paciente fixa a prancha na tela: Início e Recentes ficam bloqueados até o responsável digitar o PIN."}
             </p>
             <Link href="/sign-up">Começar grátis →</Link>
           </div>

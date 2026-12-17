@@ -104,7 +104,7 @@ const passos = [
   },
   {
     t: "Use o aplicativo nos tablets e celulares",
-    d: "Para os estudantes que já usam CAA no dia a dia, o app tem voz, gravação da voz da família, varredura para quem usa acionador e Modo Paciente, que fixa o app na tela do celular ou tablet (Fixação de tela do Android).",
+    d: "Para os estudantes que já usam CAA no dia a dia, o app tem voz, gravação da voz da família, varredura para quem usa acionador e Modo Paciente, que mantém a criança na prancha (com a Fixação de tela no Android ou o Acesso Guiado no iPhone e iPad).",
     prazo: "Semanas 4 a 10",
   },
   {
