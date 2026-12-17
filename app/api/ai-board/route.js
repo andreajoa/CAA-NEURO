@@ -29,8 +29,13 @@ Regras:
 - "fala": frase curta, em 1ª pessoa quando fizer sentido, que a voz vai falar ao tocar (ex.: rótulo "Água" → fala "Eu quero água").
 - "busca": UMA palavra simples, substantivo ou verbo no infinitivo, para achar o pictograma no ARASAAC (ex.: "dentista", "beber", "dor").
 - "categoria": uma de ${CATEGORIAS.join(", ")} (core = sim, não, mais, ajuda, parar, acabou; pessoas = quem; acoes = verbos; necessidades = objetos e comida; lugares; emocoes; saude = dor, remédio, corpo; social = oi, obrigado, por favor; rotina = antes, depois, esperar; escola).
-- Sempre inclua as palavras essenciais SIM, NÃO, AJUDA e PARAR, a não ser que a quantidade seja menor que 9.
-- Pense no que a pessoa PRECISA dizer naquela situação real: pedidos, recusas, dor, medo, perguntas, sentimentos.
+- Inclua as palavras essenciais Sim, Não, Ajuda e Parar (só elas de genéricas), a não ser que a quantidade seja menor que 9.
+- TODO o resto (pelo menos 2/3 dos cartões) tem que ser ESPECÍFICO da situação: as pessoas, objetos, ações e lugares que aparecem nela.
+  Exemplo "consulta no dentista": dentista, cadeira, abrir a boca, escova de dente, luz forte, barulho, cuspir, espere, dói aqui, terminou?
+  Exemplo "hora do lanche": lanche, suco, biscoito, fruta, abrir, mais, acabou, guardar, lavar as mãos.
+- Pense no que a pessoa PRECISA dizer ali: pedidos, recusas, dor, medo, perguntas ("Vai doer?", "Falta muito?").
+- Português do Brasil correto e natural (nunca "Estou tudo bem"; use "Está tudo bem" ou "Eu estou bem").
+- Rótulo com só a primeira letra maiúscula (ex.: "Abrir a boca"), nunca tudo em maiúsculas.
 - Sem cartões repetidos. Nada de conteúdo clínico ou diagnóstico.
 Responda SÓ com JSON: {"titulo":"...","cartoes":[{"rotulo":"","fala":"","busca":"","categoria":""}]}`;
 
@@ -122,7 +127,8 @@ function normalize(data, qtd) {
   const seen = new Set();
   const cartoes = [];
   for (const c of Array.isArray(data?.cartoes) ? data.cartoes : []) {
-    const rotulo = clean(c?.rotulo, 32);
+    let rotulo = clean(c?.rotulo, 32);
+    if (rotulo && rotulo === rotulo.toUpperCase()) rotulo = rotulo[0] + rotulo.slice(1).toLowerCase();
     if (!rotulo) continue;
     const key = rotulo.toLowerCase();
     if (seen.has(key)) continue;
