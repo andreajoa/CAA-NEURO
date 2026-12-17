@@ -339,7 +339,7 @@ const css = `
 .gp-src{max-width:860px;margin:24px auto 0;font-size:12px;color:#6b7280;line-height:1.5;word-break:break-word}
 @media (max-width:640px){.gp-row{grid-template-columns:1fr;gap:6px}}
 @media print{
-  .no-print,header.publicHeader,footer,nav{display:none!important}
+  .no-print,header.publicHeader,header.landingNav,footer,nav{display:none!important}
   .gp{padding:0}
   .gp-sec{break-inside:avoid-page}
   .gp-quote,.gp-num{-webkit-print-color-adjust:exact;print-color-adjust:exact}

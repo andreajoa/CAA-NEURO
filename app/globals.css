@@ -1350,3 +1350,5 @@ html, body {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
   }
 }
+
+@media print{.no-print{display:none!important}}

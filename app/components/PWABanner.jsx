@@ -179,6 +179,7 @@ export default function PWABanner() {
       {/* Pílula flutuante nas telas internas com dinossauro animado */}
       {!installed && !hideFloatingPill && pillVisible && !showModal && (
         <div
+          className="no-print"
           style={{
             position: "fixed",
             bottom: "max(82px, calc(74px + env(safe-area-inset-bottom, 0px)))",
