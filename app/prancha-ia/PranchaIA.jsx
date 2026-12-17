@@ -341,8 +341,8 @@ export default function PranchaIA() {
           <div>
             <h3>No celular, sem sair do app</h3>
             <p>
-              No app CAA Neuro para Android, o Modo Paciente trava o celular na prancha: a criança não sai do app até o responsável
-              digitar o PIN.
+              No app CAA Neuro para Android, o Modo Paciente fixa a prancha na tela: Início e Recentes ficam bloqueados até o
+              responsável digitar o PIN.
             </p>
             <Link href="/sign-up">Começar grátis →</Link>
           </div>

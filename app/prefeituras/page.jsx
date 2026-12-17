@@ -84,7 +84,7 @@ const lei = [
 const passos = [
   {
     t: "Nomeie um responsável na Secretaria",
-    d: "Uma pessoa da Educação Especial (ou da Atenção Primária, na Saúde) coordena a implantação e fala com a equipe do CAA Neuro.",
+    d: "Uma pessoa da Educação Especial (ou da Atenção Primária, na Saúde) coordena a implantação. Se o piloto incluir praça ou parque, envolva também a secretaria responsável pelos espaços públicos (Obras, Serviços Urbanos ou Meio Ambiente), que cuida da instalação das placas.",
     prazo: "Semana 1",
   },
   {
@@ -94,7 +94,7 @@ const passos = [
   },
   {
     t: "Forme as equipes (2 horas)",
-    d: "Professores de AEE, mediadores, recepção e profissionais da UBS aprendem a montar, imprimir e usar as pranchas. Combine a data com a equipe do CAA Neuro.",
+    d: "Professores de AEE, mediadores, recepção e profissionais da UBS aprendem a montar, imprimir e usar as pranchas. A própria rede conduz a formação com o app aberto no projetor; se quiser, peça à equipe do CAA Neuro uma apresentação online gratuita, conforme a agenda disponível.",
     prazo: "Semanas 2 e 3",
   },
   {
@@ -104,7 +104,7 @@ const passos = [
   },
   {
     t: "Use o aplicativo nos tablets e celulares",
-    d: "Para os estudantes que já usam CAA no dia a dia, o app tem voz, gravação da voz da família, varredura para quem usa acionador e Modo Paciente, que trava o celular na prancha.",
+    d: "Para os estudantes que já usam CAA no dia a dia, o app tem voz, gravação da voz da família, varredura para quem usa acionador e Modo Paciente, que fixa o app na tela do celular ou tablet (Fixação de tela do Android).",
     prazo: "Semanas 4 a 10",
   },
   {
@@ -129,7 +129,7 @@ Considerando a Lei nº 15.249, de 3 de novembro de 2025, que dispõe sobre siste
 Responsável pela implantação: ______________________ (cargo: ____________)
 E-mail: ______________________ Telefone: ______________________
 
-Solicitamos o agendamento da formação inicial das equipes.
+Solicitamos, se houver agenda disponível, uma apresentação online do aplicativo para as equipes.
 
 ____________, ___ de ____________ de ______.
 
