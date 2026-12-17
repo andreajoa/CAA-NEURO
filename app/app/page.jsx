@@ -1145,6 +1145,12 @@ saveBoardCache(boardCacheKey, enriched);
         rightAction={
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
             <Link
+              href="/prancha-ia"
+              style={{ fontSize: "13px", color: "white", background: "#C76B4A", textDecoration: "none", padding: "9px 14px", borderRadius: "12px", fontWeight: "800", whiteSpace: "nowrap" }}
+            >
+              ✨ Prancha com IA
+            </Link>
+            <Link
               href="/paciente"
               style={{ fontSize: "13px", color: "white", background: "#1B2D5B", textDecoration: "none", padding: "9px 14px", borderRadius: "12px", fontWeight: "800", whiteSpace: "nowrap" }}
             >

@@ -78,6 +78,7 @@ export default function AppShell({ children }) {
           { href: "/atividades", icon: "🎯", label: "Atividades" },
         ],
         secondaryNav: [
+          { href: "/prancha-ia", icon: "🪄", label: "Prancha com IA" },
           { href: "/profissional", icon: "📊", label: "Painel Clínico" },
           { href: "/dino", icon: "🦕", label: "Mundo do Dino (RPG)" },
           { href: "/pranchoteca", icon: "📚", label: "Pranchoteca" },
@@ -105,6 +106,7 @@ export default function AppShell({ children }) {
           { href: "/sos", icon: "🆘", label: "SOS Calma" },
         ],
         secondaryNav: [
+          { href: "/prancha-ia", icon: "🪄", label: "Prancha com IA" },
           { href: "/bem-estar", icon: "💊", label: "Medicação & Humor" },
           { href: "/app", icon: "🧩", label: "Prancha CAA" },
           { href: "/paciente", icon: "🔒", label: "Modo Paciente" },
@@ -127,6 +129,7 @@ export default function AppShell({ children }) {
         { href: "/sos", icon: "🆘", label: "SOS Calma" },
       ],
       secondaryNav: [
+        { href: "/prancha-ia", icon: "🪄", label: "Prancha com IA" },
         { href: "/diario", icon: "📓", label: "Diário & QR SOS" },
         { href: "/assistente", icon: "✨", label: "Assistente IA" },
         { href: "/foco", icon: "🎧", label: "Foco & Ruído Marrom" },

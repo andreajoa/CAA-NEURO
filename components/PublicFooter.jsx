@@ -11,6 +11,7 @@ export default function PublicFooter() {
 
       <div>
         <h4>Plataforma</h4>
+        <Link href="/prancha-ia">Prancha com IA</Link>
         <Link href="/recursos">Recursos</Link>
         <Link href="/como-funciona">Como funciona</Link>
         <Link href="/beneficios">Benefícios</Link>
@@ -23,7 +24,7 @@ export default function PublicFooter() {
         <Link href="/para-quem">Terapeutas Ocupacionais</Link>
         <Link href="/para-quem">Psicólogos</Link>
         <Link href="/para-quem">Educadores</Link>
-        <Link href="/para-quem">Prefeituras</Link>
+        <Link href="/prefeituras">Prefeituras</Link>
       </div>
 
       <div>

@@ -10,6 +10,7 @@ import {
   loadCardVoice,
   loadUserModePrefsSync,
 } from "../../lib/offlineStore";
+import { enterScreenLock, exitScreenLock, lockSupport } from "../../lib/screenLock";
 
 const FALLBACK_CARDS = [
   { id: "sim", label: "Sim", image: "/cards/level-1/sim.webp?v=20260521-optimized", cat: "core" },
@@ -74,6 +75,33 @@ export default function ModoPaciente() {
   const [pinError, setPinError] = useState("");
   const [crisisCardOpen, setCrisisCardOpen] = useState(false);
   const [diagnostico, setDiagnostico] = useState("tea");
+  const [lockMode, setLockMode] = useState("web");
+  const [pinned, setPinned] = useState(false);
+  const [lockTipOpen, setLockTipOpen] = useState(false);
+
+  // Trava de verdade: no app Android fixa o CAA Neuro na tela (lock task);
+  // no navegador faz tela cheia, prende o botão Voltar e mantém a tela acesa.
+  async function lockScreen(fromUserGesture = false) {
+    setLocked(true);
+    const res = await enterScreenLock({ fromUserGesture });
+    setLockMode(res.mode);
+    setPinned(res.pinned);
+  }
+
+  async function unlockScreen() {
+    await exitScreenLock();
+    setPinned(false);
+    setLocked(false);
+  }
+
+  useEffect(() => {
+    setLockMode(lockSupport());
+    lockScreen(false);
+    return () => {
+      exitScreenLock();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { applyAdaptiveTouch, contrastFilter, fontScale, dwellMs } = useAccessibility(diagnostico);
 
@@ -204,7 +232,7 @@ export default function ModoPaciente() {
   function verifyPin(e) {
     e.preventDefault();
     if (pinInput.trim() === savedPin) {
-      setLocked(false);
+      unlockScreen();
       setPinModalOpen(false);
       setPinInput("");
       setPinError("");
@@ -255,7 +283,7 @@ export default function ModoPaciente() {
                 ← Voltar
               </a>
               <button
-                onClick={() => setLocked(true)}
+                onClick={() => lockScreen(true)}
                 style={{
                   background: "#059669",
                   border: "none",
@@ -311,6 +339,48 @@ export default function ModoPaciente() {
           </a>
         </div>
       </div>
+
+      {/* Estado da trava do celular */}
+      {locked && (
+        <div style={{ background: pinned ? "#ecfdf5" : "#fff7ed", borderBottom: `1px solid ${pinned ? "#a7f3d0" : "#fed7aa"}`, padding: "8px 16px", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", fontSize: "12px", color: "#1B2D5B" }}>
+          {pinned ? (
+            <strong>🔒 Celular travado no CAA Neuro. Só sai com o PIN do responsável.</strong>
+          ) : (
+            <>
+              <strong>🔒 Prancha travada.</strong>
+              <button
+                onClick={() => lockScreen(true)}
+                style={{ background: "#1B2D5B", color: "white", border: "none", padding: "6px 12px", borderRadius: "8px", fontWeight: "800", fontSize: "12px", cursor: "pointer" }}
+              >
+                ⛶ Tela cheia
+              </button>
+              <button
+                onClick={() => setLockTipOpen((v) => !v)}
+                style={{ background: "transparent", color: "#C76B4A", border: "1px solid #E8B4A8", padding: "6px 12px", borderRadius: "8px", fontWeight: "800", fontSize: "12px", cursor: "pointer" }}
+              >
+                Travar o celular inteiro?
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {locked && !pinned && lockTipOpen && (
+        <div style={{ background: "white", borderBottom: "1px solid #fed7aa", padding: "12px 16px", fontSize: "13px", color: "#374151", lineHeight: 1.55 }}>
+          {lockMode === "ios-web" ? (
+            <p style={{ margin: 0 }}>
+              <strong>iPhone / iPad:</strong> Ajustes → Acessibilidade → <strong>Acesso Guiado</strong> → ative e defina um código. Abra o CAA Neuro e
+              toque 3 vezes no botão lateral (ou de início) para travar. A criança não consegue sair do app.
+            </p>
+          ) : (
+            <p style={{ margin: 0 }}>
+              <strong>Melhor opção:</strong> instale o app <strong>CAA Neuro</strong> do Google Play — o Modo Paciente trava o celular sozinho.
+              <br />
+              <strong>No navegador do Android:</strong> Configurações → Segurança → <strong>Fixar app</strong> (ative e ligue “Pedir PIN para liberar”).
+              Depois abra os apps recentes, toque no ícone do CAA Neuro e escolha <strong>Fixar</strong>.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Controles do responsável (visíveis só quando destravado) */}
       {!locked && (

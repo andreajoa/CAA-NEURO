@@ -27,6 +27,9 @@ const config: CapacitorConfig = {
   android: {
     backgroundColor: "#FFF9F4",
     allowMixedContent: false,
+    // Android 15/16 desenha o app por baixo da barra de status; isso empurra
+    // a prancha para a área visível.
+    adjustMarginsForEdgeToEdge: "force",
   },
   plugins: {
     SplashScreen: {
