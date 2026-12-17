@@ -103,7 +103,7 @@ export default function Page() {
           Bem-vindo de volta 👋
         </h1>
         <p style={{ color: "#4b5563", fontSize: "14px", margin: 0 }}>
-          Entre com seu e-mail ou conta do Google
+          Entre com seu e-mail<span className="caa-web-only"> ou conta do Google</span>
         </p>
       </div>
 

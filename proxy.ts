@@ -87,6 +87,11 @@ export default clerkMiddleware(async (auth, req) => {
   }
   if (isStatic(req)) return;
   if (!isPublicRoute(req)) await auth.protect();
+}, {
+  // Login na página do próprio site (em português). No app das lojas o portal
+  // externo do Clerk mostraria "Continuar com Google", que o Google bloqueia em WebView.
+  signInUrl: "/sign-in",
+  signUpUrl: "/sign-up",
 });
 
 export const config = {

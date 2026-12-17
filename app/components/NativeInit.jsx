@@ -13,6 +13,9 @@ export default function NativeInit() {
 
   useEffect(() => {
     initNativeShell();
+    // Marca o app das lojas: o CSS esconde o login com Google (bloqueado pelo
+    // Google dentro de WebView e, no iPhone, exigiria "Entrar com Apple").
+    if (isNativeApp()) document.documentElement.classList.add("caa-native");
   }, []);
 
   useEffect(() => {

@@ -9,7 +9,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Usado para gravar a voz dos pais ou cuidadores nos cards de comunicação CAA e fazer despejo mental por voz.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Usado para transformar sua fala em tarefas organizadas no Assistente Neuro.</string>
+	<string>Usado para transformar o que você fala em tarefas organizadas no Assistente do CAA Neuro.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Usado para fotografar objetos e pessoas reais para personalizar os cards da Prancha CAA.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -38,8 +38,10 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

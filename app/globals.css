@@ -1352,3 +1352,8 @@ html, body {
 }
 
 @media print{.no-print{display:none!important}}
+
+/* App das lojas (Capacitor): só login por e-mail */
+.caa-native .cl-socialButtonsRoot,
+.caa-native .cl-dividerRow,
+.caa-native .caa-web-only{display:none!important}

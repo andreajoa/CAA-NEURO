@@ -1,0 +1,63 @@
+# Build do app iOS (App Store) na nuvem — Codemagic, Mac com chip Apple.
+# Grátis até 500 min/mês. Passo a passo: docs/APP-STORE.md
+#
+# ios-check     → compila para o simulador, sem conta Apple. Prova que o projeto está ok.
+# ios-appstore  → assina, gera o .ipa e envia ao TestFlight (precisa da conta Apple
+#                 e da integração "App Store Connect" criada no Codemagic).
+
+workflows:
+  ios-check:
+    name: iOS – conferir se compila (sem conta Apple)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      node: 22
+    scripts:
+      - name: Instalar dependências
+        script: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Sincronizar Capacitor (iOS)
+        script: npx cap sync ios
+      - name: Compilar para o simulador
+        script: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test ${PIPESTATUS[0]} -eq 0
+
+  ios-appstore:
+    name: iOS – App Store (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: CAA Neuro ASC
+    environment:
+      xcode: latest
+      node: 22
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: online.caaneuro.app
+    scripts:
+      - name: Instalar dependências
+        script: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Sincronizar Capacitor (iOS)
+        script: npx cap sync ios
+      - name: Usar perfis de assinatura
+        script: xcode-project use-profiles
+      - name: Número da versão
+        script: |
+          cd ios/App
+          agvtool new-version -all $BUILD_NUMBER
+      - name: Gerar o .ipa
+        script: |
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
