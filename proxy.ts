@@ -49,6 +49,7 @@ const isPublicRoute = createRouteMatcher([
   "/profissionais(.*)",
   "/prancha-ia(.*)",
   "/prefeituras(.*)",
+  "/excluir-conta(.*)",
   "/api/ai-board",
   "/prancha",
   "/prancha/(.*)",

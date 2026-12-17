@@ -32,7 +32,7 @@ export default function PrivacidadePage() {
           {
             title: "5. Seus direitos (LGPD)",
             content:
-              "Você tem direito a acessar, corrigir, exportar ou solicitar a exclusão definitiva de todos os seus dados a qualquer momento. Para exercer seus direitos, entre em contato: privacidade@caaneuro.online",
+              "Você tem direito a acessar, corrigir, exportar ou solicitar a exclusão definitiva de todos os seus dados a qualquer momento. Para exercer seus direitos, entre em contato: privacidade@caaneuro.online. Para apagar a conta você mesmo, use caaneuro.online/excluir-conta (também em Perfil → Excluir conta).",
           },
           {
             title: "6. Retenção e exclusão",

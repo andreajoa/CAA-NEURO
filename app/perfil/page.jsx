@@ -332,6 +332,11 @@ export default function PerfilPage() {
             </div>
           )}
         </div>
+        <div style={{ marginTop: "24px", padding: "16px", borderRadius: "14px", border: "1px solid #fecaca", background: "#fff7f7" }}>
+          <strong style={{ color: "#b91c1c", fontSize: "14px" }}>Excluir conta</strong>
+          <p style={{ margin: "6px 0 10px", fontSize: "13px", color: "#6b7280" }}>Apaga sua conta e todos os seus dados do CAA Neuro.</p>
+          <a href="/excluir-conta" style={{ color: "#b91c1c", fontWeight: "800", fontSize: "13px" }}>Excluir minha conta →</a>
+        </div>
       </div>
     </AppShell>
   );
